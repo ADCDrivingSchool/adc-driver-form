@@ -1192,6 +1192,7 @@ body {
     </div>
     <button class="action-btn btn-primary" onclick="saveData()">💾 Save Progress</button>
     <button class="action-btn btn-outline" onclick="buildPrintLayout(); window.print()">🖨️ Print / Save as PDF</button>
+    <button class="action-btn btn-ghost" onclick="saveToFile()">💾 Save to File (overwrites)</button>
     <button class="action-btn btn-ghost" onclick="exportJSON()">📤 Export &amp; Share Student Data</button>
     <button class="action-btn btn-ghost" onclick="document.getElementById('import-overlay').classList.add('show')">📂 Import Data (select .driver file)</button>
     <button class="action-btn btn-danger" onclick="clearForm()">🗑️ Clear All & Start New</button>
@@ -2102,6 +2103,94 @@ function buildFilename() {
   const hh   = String(n.getHours()).padStart(2,'0');
   const min  = String(n.getMinutes()).padStart(2,'0');
   return `${namePart}_${yyyy}${mm}${dd}_${hh}${min}`;
+}
+
+// ── File System Access API: persistent save-to-file ──────────────────────────
+// Stores the FileSystemFileHandle in IndexedDB so "Save File" can overwrite
+// the same file on every subsequent tap without showing a dialog.
+
+const _IDB_DB    = 'driver-eval-db';
+const _IDB_STORE = 'handles';
+const _IDB_KEY   = 'save-file-handle';
+
+function _openIDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(_IDB_DB, 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore(_IDB_STORE);
+    req.onsuccess = e => res(e.target.result);
+    req.onerror   = rej;
+  });
+}
+async function _getHandle() {
+  try {
+    const db = await _openIDB();
+    return await new Promise(res => {
+      const req = db.transaction(_IDB_STORE).objectStore(_IDB_STORE).get(_IDB_KEY);
+      req.onsuccess = e => res(e.target.result || null);
+      req.onerror   = () => res(null);
+    });
+  } catch { return null; }
+}
+async function _putHandle(h) {
+  try {
+    const db = await _openIDB();
+    await new Promise(res => {
+      const tx = db.transaction(_IDB_STORE, 'readwrite');
+      tx.objectStore(_IDB_STORE).put(h, _IDB_KEY);
+      tx.oncomplete = res;
+    });
+  } catch {}
+}
+
+async function saveToFile() {
+  const data = gatherData();
+  const json = JSON.stringify(data, null, 2);
+
+  if (!('showSaveFilePicker' in window)) {
+    // Browser doesn't support File System Access — fall back to export/download
+    exportJSON();
+    return;
+  }
+
+  let handle = await _getHandle();
+
+  // Verify we still have write permission on the stored handle
+  if (handle) {
+    try {
+      let perm = await handle.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') handle = null;
+    } catch { handle = null; }
+  }
+
+  // No valid handle — open the Save dialog
+  if (!handle) {
+    try {
+      handle = await window.showSaveFilePicker({
+        suggestedName: `${buildFilename()}.driver`,
+        types: [{ description: 'D.R.I.V.E.R. Student Data', accept: { 'application/octet-stream': ['.driver'] } }],
+      });
+      await _putHandle(handle);
+    } catch (e) {
+      if (e.name !== 'AbortError') exportJSON(); // user cancelled picker → silent; other errors → fall back
+      return;
+    }
+  }
+
+  // Write to file
+  try {
+    const writable = await handle.createWritable();
+    await writable.write(json);
+    await writable.close();
+    const st = document.getElementById('save-status');
+    st.textContent = `✓ Saved: ${handle.name}`;
+    st.className = 'save-status ok';
+    setTimeout(() => { st.textContent = 'Auto-saves as you type'; st.className = 'save-status'; }, 3000);
+  } catch {
+    // Handle gone (file deleted/moved) — clear it and retry fresh next time
+    await _putHandle(null);
+    showDropToast('⚠ File not found — tap Save again to choose a new location');
+  }
 }
 
 async function exportJSON() {

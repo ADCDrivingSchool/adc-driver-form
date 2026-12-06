@@ -824,8 +824,8 @@ body {
       Student Information
     </div>
 
-    <button class="acuity-btn" onclick="document.getElementById('acuity-overlay').classList.add('show')">
-      📋 Paste from Acuity
+    <button class="acuity-btn" onclick="importFromAcuityClipboard()">
+      📋 Import from Acuity
     </button>
     <div class="acuity-result" id="acuity-result"></div>
 
@@ -1190,11 +1190,11 @@ body {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
       Actions
     </div>
-    <button class="action-btn btn-primary" onclick="saveData()">💾 Save Progress</button>
     <button class="action-btn btn-outline" onclick="buildPrintLayout(); window.print()">🖨️ Print / Save as PDF</button>
-    <button class="action-btn btn-ghost" onclick="saveToFile()">💾 Save to File (overwrites)</button>
-    <button class="action-btn btn-ghost" onclick="exportJSON()">📤 Export &amp; Share Student Data</button>
-    <button class="action-btn btn-ghost" onclick="document.getElementById('import-overlay').classList.add('show')">📂 Import Data (select .driver file)</button>
+    <button class="action-btn btn-ghost" onclick="shareStudentLink()">🔗 Share Student Link<small style="display:block;font-size:11px;opacity:0.65;font-weight:400;margin-top:2px">All devices — iOS, Android, Desktop</small></button>
+    <button class="action-btn btn-ghost" onclick="saveToFile()">💾 Save to File (overwrites)<small style="display:block;font-size:11px;opacity:0.65;font-weight:400;margin-top:2px">Desktop only — Chrome &amp; Edge</small></button>
+    <button class="action-btn btn-ghost" onclick="exportJSON()">📤 Export &amp; Share Student Data<small style="display:block;font-size:11px;opacity:0.65;font-weight:400;margin-top:2px">All devices — shares file or downloads</small></button>
+    <button class="action-btn btn-ghost" onclick="document.getElementById('import-overlay').classList.add('show')">📂 Import Student Data<small style="display:block;font-size:11px;opacity:0.65;font-weight:400;margin-top:2px">All devices — open a .driver file</small></button>
     <button class="action-btn btn-danger" onclick="clearForm()">🗑️ Clear All & Start New</button>
     <div class="save-status" id="save-status">Auto-saves as you type</div>
   </div>
@@ -1210,7 +1210,7 @@ body {
 <div class="overlay" id="acuity-overlay">
   <div class="overlay-box">
     <button class="overlay-close" onclick="document.getElementById('acuity-overlay').classList.remove('show')">✕</button>
-    <h2>Import from Acuity</h2>
+    <h2>Import from Acuity — Manual</h2>
     <p>Open the student's profile in Acuity Scheduling, select all the text on the page, copy it, and paste it below.</p>
     <textarea id="acuity-paste-text"
       style="width:100%;height:160px;border:1.5px solid var(--border);border-radius:9px;padding:10px;font-size:14px;font-family:monospace;resize:none;margin:12px 0;"
@@ -2308,18 +2308,35 @@ function parseAcuityText(raw) {
   return out;
 }
 
-function importFromAcuity() {
-  const raw = document.getElementById('acuity-paste-text').value;
-  const data = parseAcuityText(raw);
-  if (!data || Object.keys(data).length === 0) {
-    alert('Could not read student info — please make sure you copied the full Acuity profile text.');
-    return;
+async function importFromAcuityClipboard() {
+  // Try to read clipboard automatically (requires HTTPS + user gesture)
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    try {
+      const raw = await navigator.clipboard.readText();
+      if (raw && raw.trim().length > 20) {
+        const data = parseAcuityText(raw);
+        if (data && Object.keys(data).length > 0) {
+          applyAcuityData(data);
+          return;
+        }
+      }
+      // Clipboard had content but didn't look like Acuity data
+      showDropToast('⚠ Clipboard doesn\'t look like Acuity data — try the manual option');
+      document.getElementById('acuity-overlay').classList.add('show');
+      return;
+    } catch (e) {
+      // Permission denied or not supported — fall through to overlay
+    }
   }
+  // Fallback: show the manual paste overlay
+  document.getElementById('acuity-overlay').classList.add('show');
+}
 
+// Shared field-filling logic used by both clipboard and manual paste paths
+function applyAcuityData(data) {
   const filled = [];
 
   if (data.studentName) {
-    // If the name is all-caps (older Acuity format), convert last name to title case
     const raw = data.studentName;
     const commaIdx = raw.indexOf(',');
     let name = raw;
@@ -2335,48 +2352,24 @@ function importFromAcuity() {
     document.getElementById('studentName').value = name;
     filled.push('Name');
   }
-  if (data.dob) {
-    document.getElementById('dob').value = data.dob;
-    filled.push('Date of birth');
-  }
-  if (data.address) {
-    document.getElementById('address').value = data.address;
-    filled.push('Address');
-  }
-  if (data.city) {
-    document.getElementById('city').value = data.city;
-    filled.push('City');
-  }
+  if (data.dob)          { document.getElementById('dob').value = data.dob; filled.push('Date of birth'); }
+  if (data.address)      { document.getElementById('address').value = data.address; filled.push('Address'); }
+  if (data.city)         { document.getElementById('city').value = data.city; filled.push('City'); }
   if (data.postalCode) {
-    // Ensure Canadian postal code formatting: T3B0W5 → T3B 0W5
     let pc = data.postalCode.replace(/\s/g, '').toUpperCase();
     if (pc.length === 6) pc = pc.slice(0, 3) + ' ' + pc.slice(3);
     document.getElementById('postalCode').value = pc;
     filled.push('Postal code');
   }
-  if (data.homePhone) {
-    document.getElementById('homePhone').value = data.homePhone;
-    filled.push('Phone');
-  }
-  if (data.licenceNum) {
-    document.getElementById('licenceNum').value = data.licenceNum;
-    filled.push('Licence number');
-  }
+  if (data.homePhone)    { document.getElementById('homePhone').value = data.homePhone; filled.push('Phone'); }
+  if (data.licenceNum)   { document.getElementById('licenceNum').value = data.licenceNum; filled.push('Licence number'); }
   if (data.conditionCode) {
-    // Store just the code letter: "A - Corrective Lenses" → "A"
     document.getElementById('conditionCode').value = data.conditionCode.split(/[\s-]/)[0].trim();
     filled.push('Condition code');
   }
-  if (data.licIssue) {
-    document.getElementById('licIssue').value = data.licIssue;
-    filled.push('Licence issue date');
-  }
-  if (data.licExpiry) {
-    document.getElementById('licExpiry').value = data.licExpiry;
-    filled.push('Licence expiry');
-  }
+  if (data.licIssue)     { document.getElementById('licIssue').value = data.licIssue; filled.push('Licence issue date'); }
+  if (data.licExpiry)    { document.getElementById('licExpiry').value = data.licExpiry; filled.push('Licence expiry'); }
   if (data.licClass) {
-    // Uncheck all, then check the matching class
     document.querySelectorAll('input[name="licClass"]').forEach(cb => cb.checked = false);
     const cls = data.licClass.toLowerCase();
     let checked = '';
@@ -2395,14 +2388,27 @@ function importFromAcuity() {
 
   debounceSave();
 
-  // Close overlay and show confirmation
-  document.getElementById('acuity-overlay').classList.remove('show');
-  document.getElementById('acuity-paste-text').value = '';
-
   const result = document.getElementById('acuity-result');
   result.style.display = 'block';
   result.innerHTML = `✓ Imported: ${filled.join(', ')}`;
   setTimeout(() => { result.style.display = 'none'; }, 5000);
+
+  return filled;
+}
+
+function importFromAcuity() {
+  const raw = document.getElementById('acuity-paste-text').value;
+  const data = parseAcuityText(raw);
+  if (!data || Object.keys(data).length === 0) {
+    alert('Could not read student info — please make sure you copied the full Acuity profile text.');
+    return;
+  }
+
+  applyAcuityData(data);
+
+  // Close overlay
+  document.getElementById('acuity-overlay').classList.remove('show');
+  document.getElementById('acuity-paste-text').value = '';
 }
 
 function handleImportFile(input) {
@@ -2951,6 +2957,99 @@ document.addEventListener('DOMContentLoaded', () => {
     reader.readAsText(file);
   });
 });
+
+// ── LZ-String (inline, MIT licence) — used for share-link compression ────────
+var LZString=(function(){var f=String.fromCharCode;function g(a,b){if(!a[b]){a[b]=a.length;return String.fromCharCode(a.length-1)}return""}var r={decompressFromEncodedURIComponent:function(input){if(input==null)return"";if(input=="")return null;input=input.replace(/ /g,"+");return r._decompress(input.length,32,function(index){return _keyStrUriSafe.indexOf(input[index])})},compressToEncodedURIComponent:function(input){if(input==null)return"";return r._compress(input,6,function(a){return _keyStrUriSafe.charAt(a)})},_compress:function(uncompressed,bitsPerChar,getCharFromInt){if(uncompressed==null)return"";var i,value,context_dictionary={},context_dictionaryToCreate={},context_c="",context_wc="",context_w="",context_enlargeIn=2,context_dictSize=3,context_numBits=2,context_data=[],context_data_val=0,context_data_position=0,ii;for(ii=0;ii<uncompressed.length;ii+=1){context_c=uncompressed.charAt(ii);if(!Object.prototype.hasOwnProperty.call(context_dictionary,context_c)){context_dictionary[context_c]=context_dictSize++;context_dictionaryToCreate[context_c]=true}context_wc=context_w+context_c;if(Object.prototype.hasOwnProperty.call(context_dictionary,context_wc)){context_w=context_wc}else{if(Object.prototype.hasOwnProperty.call(context_dictionaryToCreate,context_w)){if(context_w.charCodeAt(0)<256){for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}}value=context_w.charCodeAt(0);for(i=0;i<8;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}}else{value=1;for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1)|value;if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=0}value=context_w.charCodeAt(0);for(i=0;i<16;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}}context_enlargeIn--;if(context_enlargeIn==0){context_enlargeIn=Math.pow(2,context_numBits);context_numBits++}delete context_dictionaryToCreate[context_w]}else{value=context_dictionary[context_w];for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}}context_enlargeIn--;if(context_enlargeIn==0){context_enlargeIn=Math.pow(2,context_numBits);context_numBits++}context_dictionary[context_wc]=context_dictSize++;context_w=String(context_c)}}if(context_w!==""){if(Object.prototype.hasOwnProperty.call(context_dictionaryToCreate,context_w)){if(context_w.charCodeAt(0)<256){for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}}value=context_w.charCodeAt(0);for(i=0;i<8;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}}else{value=1;for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1)|value;if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=0}value=context_w.charCodeAt(0);for(i=0;i<16;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}}context_enlargeIn--;if(context_enlargeIn==0){context_enlargeIn=Math.pow(2,context_numBits);context_numBits++}delete context_dictionaryToCreate[context_w]}else{value=context_dictionary[context_w];for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}}context_enlargeIn--;if(context_enlargeIn==0){context_enlargeIn=Math.pow(2,context_numBits);context_numBits++}}value=2;for(i=0;i<context_numBits;i++){context_data_val=(context_data_val<<1)|(value&1);if(context_data_position==bitsPerChar-1){context_data_position=0;context_data.push(getCharFromInt(context_data_val));context_data_val=0}else{context_data_position++}value=value>>1}while(true){context_data_val=(context_data_val<<1);if(context_data_position==bitsPerChar-1){context_data.push(getCharFromInt(context_data_val));break}else context_data_position++}return context_data.join("")},_decompress:function(length,resetValue,getNextValue){var dictionary=[],next,enlargeIn=4,dictSize=4,numBits=3,entry="",result=[],i,w,bits,resb,maxpower,power,c,data={val:getNextValue(0),position:resetValue,index:1};for(i=0;i<3;i+=1){dictionary[i]=i}bits=0;maxpower=Math.pow(2,2);power=1;while(power!=maxpower){resb=data.val&data.position;data.position>>=1;if(data.position==0){data.position=resetValue;data.val=getNextValue(data.index++)}bits|=(resb>0?1:0)*power;power<<=1}switch(next=bits){case 0:bits=0;maxpower=Math.pow(2,8);power=1;while(power!=maxpower){resb=data.val&data.position;data.position>>=1;if(data.position==0){data.position=resetValue;data.val=getNextValue(data.index++)}bits|=(resb>0?1:0)*power;power<<=1}c=f(bits);break;case 1:bits=0;maxpower=Math.pow(2,16);power=1;while(power!=maxpower){resb=data.val&data.position;data.position>>=1;if(data.position==0){data.position=resetValue;data.val=getNextValue(data.index++)}bits|=(resb>0?1:0)*power;power<<=1}c=f(bits);break;case 2:return""}w=c;dictionary[3]=c;result.push(c);while(true){if(data.index>length){return""}bits=0;maxpower=Math.pow(2,numBits);power=1;while(power!=maxpower){resb=data.val&data.position;data.position>>=1;if(data.position==0){data.position=resetValue;data.val=getNextValue(data.index++)}bits|=(resb>0?1:0)*power;power<<=1}switch(c=bits){case 0:bits=0;maxpower=Math.pow(2,8);power=1;while(power!=maxpower){resb=data.val&data.position;data.position>>=1;if(data.position==0){data.position=resetValue;data.val=getNextValue(data.index++)}bits|=(resb>0?1:0)*power;power<<=1}dictionary[dictSize++]=f(bits);c=dictSize-1;enlargeIn--;break;case 1:bits=0;maxpower=Math.pow(2,16);power=1;while(power!=maxpower){resb=data.val&data.position;data.position>>=1;if(data.position==0){data.position=resetValue;data.val=getNextValue(data.index++)}bits|=(resb>0?1:0)*power;power<<=1}dictionary[dictSize++]=f(bits);c=dictSize-1;enlargeIn--;break;case 2:return result.join("")}if(enlargeIn==0){enlargeIn=Math.pow(2,numBits);numBits++}if(dictionary[c]){entry=dictionary[c]}else{if(c===dictSize){entry=w+w.charAt(0)}else{return null}}result.push(entry);dictionary[dictSize++]=w+entry.charAt(0);enlargeIn--;if(enlargeIn==0){enlargeIn=Math.pow(2,numBits);numBits++}w=entry}return result.join("")}};var _keyStrUriSafe="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";return r})();
+
+// ── Share Link — encode student data into a URL and share it ─────────────────
+const SHARE_BASE = 'https://adcdrivingschool.github.io/adc-driver-form/';
+
+async function shareStudentLink() {
+  let url, studentName;
+  try {
+    const data = gatherData();
+    const json = JSON.stringify(data);
+    const compressed = LZString.compressToEncodedURIComponent(json);
+    url = SHARE_BASE + '#d=' + compressed;
+    studentName = data.studentName || 'Student';
+  } catch (e) {
+    alert('Could not generate link. Please try again.');
+    return;
+  }
+
+  // 1. Native share sheet (Android, iOS, modern desktop)
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'D.R.I.V.E.R. — ' + studentName,
+        text: 'Open to load ' + studentName + '\'s evaluation data.',
+        url: url,
+      });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return; // user cancelled — stop here
+    }
+  }
+
+  // 2. Clipboard (HTTPS only)
+  try {
+    await navigator.clipboard.writeText(url);
+    showDropToast('✓ Link copied to clipboard');
+    return;
+  } catch {}
+
+  // 3. Final fallback — show a copyable link overlay
+  showShareLinkOverlay(url, studentName);
+}
+
+function showShareLinkOverlay(url, studentName) {
+  let ov = document.getElementById('share-link-overlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'share-link-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.innerHTML = `
+      <div style="background:#fff;border-radius:16px;padding:24px;width:100%;max-width:480px;box-shadow:0 8px 32px rgba(0,0,0,0.3)">
+        <h3 style="margin:0 0 8px;font-size:17px">🔗 Share Student Link</h3>
+        <p style="margin:0 0 12px;font-size:13px;color:#6B7280">Copy this link and send it via WhatsApp, iMessage, or email.</p>
+        <textarea id="share-link-text" readonly style="width:100%;height:80px;border:1px solid #D1D5DB;border-radius:8px;padding:8px;font-size:12px;resize:none;box-sizing:border-box;word-break:break-all"></textarea>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button onclick="(function(){var t=document.getElementById('share-link-text');t.select();document.execCommand('copy');window.showDropToast('✓ Copied!')})()" style="flex:1;padding:12px;background:#4B5563;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">📋 Copy</button>
+          <button onclick="document.getElementById('share-link-overlay').remove()" style="flex:1;padding:12px;background:#F3F4F6;color:#374151;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+  }
+  document.getElementById('share-link-text').value = url;
+  ov.style.display = 'flex';
+}
+
+// ── On load: check URL hash for shared student data ──────────────────────────
+(function checkShareHash() {
+  try {
+    const hash = window.location.hash;
+    if (!hash.startsWith('#d=')) return;
+    const compressed = hash.slice(3);
+    const json = LZString.decompressFromEncodedURIComponent(compressed);
+    if (!json) return;
+    const data = JSON.parse(json);
+    // Apply after DOM is ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        applyData(data);
+        localStorage.setItem('driver_eval_v2', json);
+        // Clear the hash so sharing the page again doesn't re-import
+        history.replaceState(null, '', window.location.pathname);
+        showDropToast('✓ Student data loaded');
+      });
+    } else {
+      applyData(data);
+      localStorage.setItem('driver_eval_v2', json);
+      history.replaceState(null, '', window.location.pathname);
+      showDropToast('✓ Student data loaded');
+    }
+  } catch {}
+})();
 
 function showDropToast(msg) {
   let t = document.getElementById('drop-toast');

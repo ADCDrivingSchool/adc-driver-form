@@ -2,7 +2,7 @@
 // Caches the app for offline use, enables PWA installation,
 // and handles incoming shared files (Web Share Target API).
 
-const CACHE      = 'driver-eval-v3';
+const CACHE      = 'driver-eval-v4';
 const SHARE_KEY  = 'driver-pending-share';
 const PRECACHE   = ['./index.html', './manifest.json'];
 

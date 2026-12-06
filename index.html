@@ -866,7 +866,7 @@ body {
 
     <div class="fg">
       <label>Postal Code</label>
-      <input type="text" id="postalCode" placeholder="T1X 0A0" style="max-width:140px" oninput="debounceSave()">
+      <input type="text" id="postalCode" placeholder="T1X 0A0" style="max-width:140px" oninput="debounceSave(); lookupCity(this.value)">
     </div>
 
     <div class="row2">
@@ -1032,7 +1032,7 @@ body {
     </button>
     <div class="totals-bar">
       <div><div class="lbl">Total In-Vehicle Hours</div><div class="val" id="iv-total">0.0</div></div>
-      <div style="text-align:right"><div class="lbl">Final Grade</div><input class="grade-inline" type="text" id="iv-grade" placeholder="—" oninput="debounceSave()"></div>
+      <div style="text-align:right"><div class="lbl">Final Grade</div><span style="display:inline-flex;align-items:center;gap:2px"><input class="grade-inline" type="number" id="iv-grade" placeholder="—" min="0" max="100" style="width:60px" oninput="debounceSave()"><span style="color:white;font-weight:700;font-size:15px">%</span></span></div>
     </div>
   </div>
 
@@ -1051,7 +1051,7 @@ body {
     </button>
     <div class="totals-bar">
       <div><div class="lbl">Total Classroom Hours</div><input class="grade-inline" type="number" id="cl-total" value="0.0" step="0.5" min="0" style="width:80px" oninput="debounceSave()" title="Auto-fills to 15 when a session is entered; tap to override"></div>
-      <div style="text-align:right"><div class="lbl">Final Grade</div><input class="grade-inline" type="text" id="cl-grade" placeholder="—" oninput="debounceSave()"></div>
+      <div style="text-align:right"><div class="lbl">Final Grade</div><span style="display:inline-flex;align-items:center;gap:2px"><input class="grade-inline" type="number" id="cl-grade" placeholder="—" min="0" max="100" style="width:60px" oninput="debounceSave()"><span style="color:white;font-weight:700;font-size:15px">%</span></span></div>
     </div>
   </div>
 
@@ -1386,7 +1386,7 @@ function ivSessionHTML(i) {
       <div class="row2">
         <div class="fg">
           <label>Time From</label>
-          <input type="time" id="iv-from-${i}" oninput="calcIV(); debounceSave()">
+          <input type="time" id="iv-from-${i}" oninput="autoFillTimeTo(${i}); calcIV(); debounceSave()">
         </div>
         <div class="fg">
           <label>Time To</label>
@@ -1778,6 +1778,94 @@ function minsToHrs(from, to) {
   return diff > 0 ? diff / 60 : 0;
 }
 
+// ── Postal code → city auto-fill ─────────────────────────────────────────────
+const AB_FSA = {
+  // Calgary
+  'T1X':'Calgary','T1Y':'Calgary','T1Z':'Calgary',
+  'T2A':'Calgary','T2B':'Calgary','T2C':'Calgary','T2E':'Calgary','T2G':'Calgary',
+  'T2H':'Calgary','T2J':'Calgary','T2K':'Calgary','T2L':'Calgary','T2M':'Calgary',
+  'T2N':'Calgary','T2P':'Calgary','T2R':'Calgary','T2S':'Calgary','T2T':'Calgary',
+  'T2V':'Calgary','T2W':'Calgary','T2X':'Calgary','T2Y':'Calgary','T2Z':'Calgary',
+  'T3A':'Calgary','T3B':'Calgary','T3C':'Calgary','T3E':'Calgary','T3G':'Calgary',
+  'T3H':'Calgary','T3J':'Calgary','T3K':'Calgary','T3L':'Calgary','T3M':'Calgary',
+  'T3N':'Calgary','T3P':'Calgary','T3R':'Calgary','T3S':'Calgary','T3Z':'Calgary',
+  // Calgary area
+  'T1P':'Strathmore','T1S':'Okotoks','T1V':'High River','T1W':'Canmore',
+  'T1L':'Banff','T1R':'Brooks','T1U':'Hanna',
+  'T4A':'Airdrie','T4B':'Airdrie','T4C':'Cochrane','T4X':'Chestermere',
+  'T4E':'Okotoks','T4G':'Innisfail','T4H':'Olds',
+  'T4J':'Ponoka','T4K':'Bashaw','T4L':'Claresholm','T4M':'Vulcan',
+  // Lethbridge
+  'T1H':'Lethbridge','T1J':'Lethbridge','T1K':'Lethbridge',
+  // Medicine Hat
+  'T1A':'Medicine Hat','T1B':'Medicine Hat','T1C':'Medicine Hat',
+  // Red Deer
+  'T4N':'Red Deer','T4P':'Red Deer','T4R':'Red Deer','T4S':'Red Deer',
+  'T4T':'Drumheller','T4V':'Lacombe',
+  // Edmonton
+  'T5A':'Edmonton','T5B':'Edmonton','T5C':'Edmonton','T5E':'Edmonton',
+  'T5G':'Edmonton','T5H':'Edmonton','T5J':'Edmonton','T5K':'Edmonton',
+  'T5L':'Edmonton','T5M':'Edmonton','T5N':'Edmonton','T5P':'Edmonton',
+  'T5R':'Edmonton','T5S':'Edmonton','T5T':'Edmonton','T5V':'Edmonton',
+  'T5W':'Edmonton','T5X':'Edmonton','T5Y':'Edmonton','T5Z':'Edmonton',
+  'T6A':'Edmonton','T6B':'Edmonton','T6C':'Edmonton','T6E':'Edmonton',
+  'T6G':'Edmonton','T6H':'Edmonton','T6J':'Edmonton','T6K':'Edmonton',
+  'T6L':'Edmonton','T6M':'Edmonton','T6N':'Edmonton','T6P':'Edmonton',
+  'T6R':'Edmonton','T6S':'Edmonton','T6T':'Edmonton','T6V':'Edmonton',
+  'T6W':'Edmonton','T6X':'Edmonton',
+  // Edmonton area
+  'T7X':'Spruce Grove','T7Y':'Stony Plain','T7Z':'Parkland County',
+  'T8A':'Sherwood Park','T8B':'Fort Saskatchewan','T8C':'Sherwood Park',
+  'T8E':'Strathcona County','T8G':'Tofield','T8H':'Vegreville',
+  'T8L':'Fort Saskatchewan','T8N':'St. Albert','T8R':'Morinville',
+  'T8S':'Westlock','T8T':'Redwater',
+  // Northern / other Alberta
+  'T8V':'Grande Prairie','T8W':'Grande Prairie','T8X':'Grande Prairie',
+  'T9A':'Wetaskiwin','T9C':'Ponoka','T9E':'Wetaskiwin','T9G':'Leduc',
+  'T9H':'Fort McMurray','T9J':'Cold Lake','T9K':'Fort McMurray',
+  'T9M':'Lloydminster','T9N':'Lloydminster','T9S':'Bonnyville',
+  'T9V':'Grande Prairie','T9W':'Grande Prairie',
+  'T9X':'Rocky Mountain House',
+};
+
+let _cityLookupTimer;
+function lookupCity(raw) {
+  const cityEl = document.getElementById('city');
+  if (!cityEl || cityEl.value) return; // don't overwrite manual entry
+  const fsa = raw.replace(/\s/g, '').toUpperCase().slice(0, 3);
+  if (fsa.length < 3) return;
+
+  clearTimeout(_cityLookupTimer);
+  _cityLookupTimer = setTimeout(async () => {
+    if (document.getElementById('city').value) return; // check again after delay
+
+    // 1. Try online API
+    try {
+      const res = await fetch(`https://api.zippopotam.us/CA/${fsa}`);
+      if (res.ok) {
+        const json = await res.json();
+        const place = json.places?.[0]?.['place name'];
+        if (place) { document.getElementById('city').value = place; debounceSave(); return; }
+      }
+    } catch {}
+
+    // 2. Local Alberta table fallback
+    const city = AB_FSA[fsa];
+    if (city) { document.getElementById('city').value = city; debounceSave(); }
+  }, 400);
+}
+
+function autoFillTimeTo(i) {
+  const fromEl = document.getElementById(`iv-from-${i}`);
+  const toEl   = document.getElementById(`iv-to-${i}`);
+  if (!fromEl?.value || toEl?.value) return; // only fill if "to" is still empty
+  const [h, m] = fromEl.value.split(':').map(Number);
+  const totalMins = h * 60 + m + 120; // +2 hours
+  const newH = Math.floor(totalMins / 60) % 24;
+  const newM = totalMins % 60;
+  toEl.value = `${String(newH).padStart(2,'0')}:${String(newM).padStart(2,'0')}`;
+}
+
 function calcIV() {
   let total = 0;
   for (let i = 1; i <= ivCount; i++) {
@@ -1787,7 +1875,9 @@ function calcIV() {
       document.getElementById(`iv-to-${i}`)?.value
     );
   }
-  document.getElementById('iv-total').textContent = total.toFixed(1);
+  // Round to nearest 0.5
+  const rounded = Math.round(total * 2) / 2;
+  document.getElementById('iv-total').textContent = rounded.toFixed(1);
 }
 
 function calcCL() {
@@ -2964,18 +3054,54 @@ var LZString=(function(){var f=String.fromCharCode;function g(a,b){if(!a[b]){a[b
 // ── Share Link — encode student data into a URL and share it ─────────────────
 const SHARE_BASE = 'https://adcdrivingschool.github.io/adc-driver-form/';
 
+// Strip empty/null/blank values recursively to minimise JSON payload
+function compactObj(v) {
+  if (Array.isArray(v)) {
+    const a = v.map(compactObj).filter(x => x !== null && x !== '' && x !== undefined &&
+      !(Array.isArray(x) && !x.length) && !(x && typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length));
+    return a.length ? a : null;
+  }
+  if (v && typeof v === 'object') {
+    const o = {};
+    for (const [k, val] of Object.entries(v)) {
+      const c = compactObj(val);
+      if (c !== null && c !== '' && c !== undefined &&
+        !(Array.isArray(c) && !c.length) && !(c && typeof c === 'object' && !Array.isArray(c) && !Object.keys(c).length))
+        o[k] = c;
+    }
+    return Object.keys(o).length ? o : null;
+  }
+  return (v === '' || v === null || v === undefined) ? null : v;
+}
+
+async function shortenURL(longUrl) {
+  try {
+    const r = await fetch('https://tinyurl.com/api-create.php?url=' + encodeURIComponent(longUrl));
+    if (r.ok) {
+      const short = await r.text();
+      if (short.startsWith('https://tinyurl.com/')) return short.trim();
+    }
+  } catch {}
+  return null; // fall back to long URL
+}
+
 async function shareStudentLink() {
-  let url, studentName;
+  let longUrl, studentName;
   try {
     const data = gatherData();
-    const json = JSON.stringify(data);
-    const compressed = LZString.compressToEncodedURIComponent(json);
-    url = SHARE_BASE + '#d=' + compressed;
     studentName = data.studentName || 'Student';
+    const compact = compactObj(data) || {};
+    const json = JSON.stringify(compact);
+    const compressed = LZString.compressToEncodedURIComponent(json);
+    longUrl = SHARE_BASE + '#d=' + compressed;
   } catch (e) {
     alert('Could not generate link. Please try again.');
     return;
   }
+
+  // Show a brief "shortening…" toast while we hit the API
+  showDropToast('⏳ Shortening link…');
+  const url = (await shortenURL(longUrl)) || longUrl;
 
   // 1. Native share sheet (Android, iOS, modern desktop)
   if (navigator.share) {
@@ -2987,7 +3113,7 @@ async function shareStudentLink() {
       });
       return;
     } catch (e) {
-      if (e.name === 'AbortError') return; // user cancelled — stop here
+      if (e.name === 'AbortError') return;
     }
   }
 

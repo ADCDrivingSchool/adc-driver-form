@@ -259,6 +259,16 @@ body {
 }
 .sess.open .sess-body { display: block; }
 
+/* Session header status: duration chip + missing-info warning */
+.sess-dur { background: var(--blue-light); color: var(--blue); font-size: 12px; font-weight: 800; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.sess-dur:empty { display: none; }
+.sess-warn { font-size: 12px; font-weight: 700; color: #B45309; margin-top: 3px; line-height: 1.3; }
+.sess-warn:empty { display: none; }
+.sess.incomplete { border-color: #F59E0B; }
+.sess.incomplete .sess-num { background: #F59E0B !important; }
+.sess.complete { border-color: var(--success); }
+.sess.complete .sess-num { background: var(--success) !important; }
+
 /* ── TOTALS BAR ── */
 .totals-bar {
   background: var(--blue);
@@ -1519,8 +1529,10 @@ function ivSessionHTML(i) {
       <div class="sess-meta">
         <div class="sess-title" id="iv-title-${i}">Session ${i}${badge}</div>
         <div class="sess-sub" id="iv-sub-${i}">Tap to expand</div>
+        <div class="sess-warn" id="iv-warn-${i}"></div>
       </div>
       <div style="display:flex; align-items:center; gap:8px">
+        <span class="sess-dur" id="iv-dur-${i}"></span>
         ${i > 5 ? `<button onclick="event.stopPropagation(); removeIVSession(${i})" style="background:none; border:none; color:#DC2626; font-size:18px; cursor:pointer; padding:4px;">✕</button>` : ''}
         <div class="sess-arrow">▾</div>
       </div>
@@ -1604,8 +1616,10 @@ function clSessionHTML(i) {
       <div class="sess-meta">
         <div class="sess-title" id="cl-title-${i}">Session ${i}</div>
         <div class="sess-sub" id="cl-sub-${i}">Tap to expand</div>
+        <div class="sess-warn" id="cl-warn-${i}"></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
+        <span class="sess-dur" id="cl-dur-${i}"></span>
         ${i > 2 ? `<button onclick="event.stopPropagation();removeCLSession(${i})" style="background:none;border:none;color:#DC2626;font-size:18px;cursor:pointer;padding:4px;">✕</button>` : ''}
         <div class="sess-arrow">▾</div>
       </div>
@@ -1927,27 +1941,62 @@ function toggleSess(id) {
   el.classList.toggle('open');
 }
 
-function ivPreview(i) {
-  const inst = document.getElementById(`iv-inst-${i}`)?.value || '';
-  const date = document.getElementById(`iv-date-${i}`)?.value || '';
-  const titleEl = document.getElementById(`iv-title-${i}`);
-  const subEl   = document.getElementById(`iv-sub-${i}`);
-  const card    = document.getElementById(`iv-${i}`);
-  if (date) titleEl.textContent = `Session ${i} — ${date}`;
-  if (inst) subEl.textContent = `Instructor: ${inst}`;
-  if (date || inst) card.classList.add('has-data');
+function fmtDur(hrs) {
+  const m = Math.round(hrs * 60), h = Math.floor(m / 60), mm = m % 60;
+  if (h && mm) return `${h}h ${mm}m`;
+  return h ? `${h}h` : `${mm}m`;
 }
 
-function clPreview(i) {
-  const date = document.getElementById(`cl-date-${i}`)?.value || '';
-  const from = document.getElementById(`cl-from-${i}`)?.value || '';
-  const to   = document.getElementById(`cl-to-${i}`)?.value || '';
-  const titleEl = document.getElementById(`cl-title-${i}`);
-  const subEl   = document.getElementById(`cl-sub-${i}`);
-  const card    = document.getElementById(`cl-${i}`);
-  if (date) titleEl.textContent = `Session ${i} — ${date}`;
-  if (from && to) subEl.textContent = `${from} – ${to}`;
-  if (date) card.classList.add('has-data');
+// Updates a collapsed session card: title, time range, duration chip and any missing-info warning
+function refreshSess(kind, i) {
+  const card = document.getElementById(`${kind}-${i}`);
+  if (!card) return;
+  const iv = kind === 'iv';
+  const g = f => ((document.getElementById(`${kind}-${f}-${i}`) || {}).value || '').trim();
+  const date = g('date'), from = g('from'), to = g('to');
+  const inst = iv ? g('inst') : '', ini = iv ? g('iinit') : '', sin = iv ? g('sinit') : '';
+  const started = !!(date || from || to || inst || ini || sin);
+
+  const missing = [];
+  if (iv && !inst) missing.push('Instructor name');
+  if (!date) missing.push('Date');
+  if (!from) missing.push('Time From');
+  if (!to) missing.push('Time To');
+  if (iv && !ini) missing.push('Instructor initials');
+  if (iv && !sin) missing.push('Student initials');
+  const hrs = minsToHrs(from, to);
+  const badTimes = !!(from && to && hrs <= 0);
+
+  const badge = (iv && i > 5)
+    ? `<span style="font-size:10px; background:#F59E0B; color:white; border-radius:4px; padding:1px 5px; margin-left:6px; font-weight:700;">EXT</span>` : '';
+  document.getElementById(`${kind}-title-${i}`).innerHTML = `Session ${i}${date ? ' — ' + mtEsc(date) : ''}${badge}`;
+
+  const parts = [];
+  if (from && to) parts.push(`${from}–${to}`);
+  if (inst) parts.push(inst);
+  document.getElementById(`${kind}-sub-${i}`).textContent = parts.join(' · ') || 'Tap to expand';
+
+  document.getElementById(`${kind}-dur-${i}`).textContent = hrs > 0 ? fmtDur(hrs) : '';
+
+  const problems = [];
+  if (started && missing.length) problems.push('Missing: ' + missing.join(', '));
+  if (badTimes) problems.push('Time To must be after Time From');
+  document.getElementById(`${kind}-warn-${i}`).textContent = problems.length ? '⚠ ' + problems.join(' · ') : '';
+
+  const complete = started && !problems.length;
+  card.classList.toggle('incomplete', started && problems.length > 0);
+  card.classList.toggle('complete', complete);
+  card.classList.toggle('has-data', started || (iv && i > 10));
+  const num = card.querySelector('.sess-num');
+  if (num) num.textContent = complete ? '✓' : String(i);
+}
+
+function ivPreview(i) { refreshSess('iv', i); }
+function clPreview(i) { refreshSess('cl', i); }
+
+function refreshAllSessions() {
+  for (let i = 1; i <= ivCount; i++) refreshSess('iv', i);
+  for (let i = 1; i <= clCount; i++) refreshSess('cl', i);
 }
 
 function minsToHrs(from, to) {
@@ -2387,6 +2436,8 @@ function applyData(d) {
     });
   }
   updateLessonCommentsSummary();
+
+  refreshAllSessions();
 
   // Mock test marks
   restoreMockTests(d);
@@ -3569,6 +3620,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('focusin', e => {
     if (e.target.placeholder === 'yyyy-mm-dd' && !e.target.value) {
       e.target.value = todayStr();
+      // Let the rest of the form react (session header, auto-save, etc.)
+      e.target.dispatchEvent(new Event('input', { bubbles: true }));
     }
   });
 
@@ -3579,6 +3632,20 @@ document.addEventListener('DOMContentLoaded', () => {
   buildMock();
   loadData();
   refreshMock();
+
+  // Keep collapsed session headers up to date as any field inside them changes
+  ['iv-sessions', 'cl-sessions'].forEach(hostId => {
+    const host = document.getElementById(hostId);
+    if (!host) return;
+    const update = e => {
+      const card = e.target.closest ? e.target.closest('.sess') : null;
+      const m = card && /^(iv|cl)-(\d+)$/.exec(card.id);
+      if (m) refreshSess(m[1], parseInt(m[2], 10));
+    };
+    host.addEventListener('input', update);
+    host.addEventListener('change', update);
+  });
+  refreshAllSessions();
   // After "Clear All" stay on the same tab and scroll position; otherwise start at the top
   let after = null;
   try { after = JSON.parse(sessionStorage.getItem('driver_after_clear') || 'null'); sessionStorage.removeItem('driver_after_clear'); } catch (e) {}

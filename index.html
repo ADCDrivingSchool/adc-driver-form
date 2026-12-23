@@ -338,11 +338,21 @@ body {
   z-index: 3;
   background: var(--blue);
 }
-/* Section header rows span all cols — give them a sticky bg too */
-.tbl tr.skill-hdr td {
+/* Section header rows: name cell is sticky, per-session cells hold section fill buttons */
+.tbl tr.skill-hdr td.hdr-nm {
   position: sticky;
   left: 0;
-  z-index: 1;
+  z-index: 2;
+  white-space: normal;
+  min-width: 150px;
+  box-shadow: 2px 0 4px rgba(0,0,0,0.06);
+}
+.tbl tr.skill-hdr td.hdr-cell { padding: 4px 2px; text-align: center; }
+.sec-fill-btn {
+  background: white !important;
+  color: var(--blue) !important;
+  border: 1px solid var(--blue-mid) !important;
+  margin: 0 auto !important;
 }
 /* ── GRADE COMMENT CELLS ── */
 .gc-wrap { display:flex; align-items:center; justify-content:center; gap:2px; }
@@ -647,6 +657,87 @@ body {
   display: none;
 }
 
+
+/* ── LESSON NOTES ── */
+.lc-ctl { display:flex; align-items:center; gap:1px; height:14px; }
+.lc-box { margin:2px 0 8px; padding:6px 8px; background:var(--bg); border:1px solid var(--border); border-radius:8px;
+  position:sticky; left:0; width:calc(100vw - 64px); max-width:380px; box-sizing:border-box; }
+.lc-lbl { font-size:11px; font-weight:700; color:var(--muted); margin-bottom:3px; }
+.lc-txt { width:100%; font-size:13px; min-height:44px; border:1px solid var(--border); border-radius:6px; padding:5px 6px;
+  font-family:inherit; box-sizing:border-box; resize:vertical; background:white; color:var(--text); }
+.lc-txt:focus { outline:none; border-color:var(--blue-mid); }
+
+/* ── TAB SWIPE ANIMATION ── */
+.section.active.slide-next { animation: slideNext .2s ease-out; }
+.section.active.slide-prev { animation: slidePrev .2s ease-out; }
+@keyframes slideNext { from { opacity:0; transform:translateX(28px); } to { opacity:1; transform:none; } }
+@keyframes slidePrev { from { opacity:0; transform:translateX(-28px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .section.active { animation:none !important; } }
+
+/* ── MOCK TEST ── */
+.mt-title { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:800; color:var(--text); margin-bottom:8px; }
+.mt-letter { background:var(--blue); color:white; width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.mt-ttl { flex:1; }
+.mt-sub { font-size:12px; font-weight:700; color:var(--muted); }
+.mt-head, .mt-row { display:grid; grid-template-columns:1fr 30px repeat(3, 36px); gap:4px; align-items:center; }
+.mt-head { font-size:11px; font-weight:800; color:var(--muted); text-align:center; padding-bottom:4px; border-bottom:1px solid var(--border); }
+.mt-row { padding:5px 0; border-bottom:1px solid #EEF1F5; }
+.mt-row:last-child { border-bottom:none; }
+.mt-row.hit { background:#FEF2F2; }
+.mt-nm { font-size:13px; line-height:1.3; }
+.mt-nm b { color:var(--muted); margin-right:2px; }
+.mt-val { text-align:center; font-size:12px; font-weight:800; color:var(--muted); }
+.mt-cb { position:relative; display:block; width:32px; height:32px; margin:0 auto; cursor:pointer; }
+.mt-cb input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; }
+.mt-cb span { display:block; width:32px; height:32px; box-sizing:border-box; border:2px solid #9CA3AF; border-radius:8px; background:white; }
+.mt-cb input:checked + span { background:#DC2626; border-color:#DC2626; }
+.mt-cb input:checked + span::after { content:'✓'; color:white; font-size:20px; font-weight:900; display:flex; align-items:center; justify-content:center; height:100%; }
+.mt-pp { display:flex; gap:16px; margin:0 0 8px; font-size:13px; font-weight:700; }
+.mt-pp label { display:flex; align-items:center; gap:6px; }
+.mt-pp input { width:20px; height:20px; }
+.mt-dq-row { display:grid; grid-template-columns:1fr 24px 36px; gap:4px; align-items:center; padding:5px 0; border-bottom:1px solid #EEF1F5; }
+.mt-dq-row:last-child { border-bottom:none; }
+.mt-dq-row.hit { background:#FEF2F2; }
+.mt-code { text-align:center; font-size:12px; font-weight:800; color:var(--muted); }
+.mt-dq .mt-cb input:checked + span { background:#7F1D1D; border-color:#7F1D1D; }
+.mt-score { text-align:center; padding:6px 0 2px; }
+.mt-big { font-size:38px; font-weight:900; line-height:1.1; }
+.mt-big small { font-size:14px; font-weight:700; color:var(--muted); }
+.mt-big.ok { color:var(--success); } .mt-big.bad { color:#DC2626; }
+.mt-status { display:inline-block; margin-top:4px; padding:3px 14px; border-radius:999px; font-size:13px; font-weight:800; color:white; }
+.mt-status.ok { background:var(--success); } .mt-status.bad { background:#DC2626; }
+.mt-note { font-size:12px; color:#B91C1C; font-weight:700; margin-top:6px; }
+#sec-mock { padding-bottom: 56px; }
+.mt-tabs { display:flex; gap:8px; overflow-x:auto; padding:0 0 10px; -webkit-overflow-scrolling:touch; }
+.mt-tab { flex-shrink:0; border:1.5px solid var(--border); background:white; border-radius:10px; padding:7px 14px; font-weight:800;
+  font-size:13px; color:var(--muted); display:flex; flex-direction:column; align-items:center; font-family:inherit; cursor:pointer; min-height:38px; justify-content:center; }
+.mt-tab small { font-size:10px; font-weight:700; }
+.mt-tab small.ok { color:var(--success); } .mt-tab small.bad { color:#DC2626; }
+.mt-tab.on { background:var(--blue); color:white; border-color:var(--blue); }
+.mt-tab.on small { color:white; }
+.mt-tab.add { border-style:dashed; color:var(--blue); }
+#mock-pill { display:none; position:fixed; left:50%; transform:translateX(-50%); z-index:150;
+  bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px); padding:7px 16px; border-radius:999px;
+  font-size:13px; font-weight:800; color:white; box-shadow:0 3px 12px rgba(0,0,0,0.3); pointer-events:none; }
+body.mock-active #mock-pill { display:block; }
+#mock-pill.ok { background:var(--success); } #mock-pill.bad { background:#DC2626; }
+.ms-card { background:white; }
+.ms-meta { font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:8px; }
+.ms-result { display:flex; align-items:center; justify-content:space-between; padding:8px 10px; border-radius:9px; font-weight:800; font-size:14px; margin-bottom:10px; }
+.ms-result.ok { background:#F0FDF4; color:#166534; border:1px solid #86EFAC; }
+.ms-result.bad { background:#FEF2F2; color:#991B1B; border:1px solid #FCA5A5; }
+.ms-list { list-style:none; margin:0; padding:0; }
+.ms-list li { display:grid; grid-template-columns:24px 1fr auto; gap:8px; padding:7px 0; border-bottom:1px solid #EEF1F5; align-items:start; }
+.ms-list li:last-child { border-bottom:none; }
+.ms-n { width:22px; height:22px; border-radius:50%; background:var(--blue-light); color:var(--blue); font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.ms-d { font-size:13px; line-height:1.35; }
+.ms-d small { display:block; color:var(--muted); font-size:11px; margin-top:1px; }
+.ms-p { text-align:right; font-size:13px; font-weight:800; color:#DC2626; white-space:nowrap; }
+.ms-p small { display:block; color:var(--muted); font-weight:600; font-size:11px; }
+.ms-dq .ms-d { color:#7F1D1D; font-weight:700; }
+.ms-empty { font-size:13px; color:var(--muted); padding:6px 0; }
+.ms-cmt { margin-top:10px; padding-top:8px; border-top:1px solid var(--border); font-size:13px; line-height:1.5; white-space:pre-wrap; }
+
 /* ── PRINT ── */
 #print-layout { display: none; }
 
@@ -806,6 +897,10 @@ body {
   <button class="tab-btn" id="tab-lessons" onclick="showTab('lessons')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
     Lessons
+  </button>
+  <button class="tab-btn" id="tab-mock" onclick="showTab('mock')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+    Mock Test
   </button>
   <button class="tab-btn" id="tab-summary" onclick="showTab('summary')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1121,6 +1216,50 @@ body {
 </div><!-- /sec-lessons -->
 
 <!-- ═══════════════════════════════════════
+     TAB: MOCK ROAD TEST (not printed)
+═══════════════════════════════════════ -->
+<div id="sec-mock" class="section">
+
+  <div class="mt-tabs" id="mock-tabs"></div>
+
+  <div class="card">
+    <div class="mt-title"><span class="mt-ttl" id="mock-title">Mock Road Test</span></div>
+    <div class="info-box">
+      Tap a box each time a fault occurs (up to 3 per item). Each box adds the item's point value. <strong>Fail: more than 75 points, or any disqualification (F).</strong>
+    </div>
+    <div class="fg">
+      <label>Date</label>
+      <input type="text" inputmode="numeric" placeholder="yyyy-mm-dd" id="mock-date" oninput="debounceSave(); refreshMock()">
+    </div>
+    <div class="row2">
+      <div class="fg">
+        <label>Examiner / Instructor</label>
+        <input type="text" id="mock-examiner" placeholder="Full name" oninput="debounceSave(); refreshMock()">
+      </div>
+      <div class="fg">
+        <label>Route #</label>
+        <input type="text" id="mock-route" oninput="debounceSave()">
+      </div>
+    </div>
+    <div class="mt-score" id="mock-score"></div>
+  </div>
+
+  <div id="mock-sections"></div>
+
+  <div class="card">
+    <div class="mt-title"><span class="mt-ttl">Comments</span></div>
+    <textarea id="mock-comments" placeholder="Examiner comments…" oninput="debounceSave(); refreshMock()"></textarea>
+  </div>
+
+  <div class="card ms-card" id="mock-summary"></div>
+
+  <button class="action-btn btn-danger" onclick="resetMock()" style="margin-bottom:10px">↺ Clear This Mock Test &amp; Start Over</button>
+  <button class="action-btn btn-ghost" id="mock-del-btn" onclick="deleteMock()" style="margin-bottom:16px;display:none">🗑️ Delete This Mock Test</button>
+
+</div><!-- /sec-mock -->
+<div id="mock-pill"></div>
+
+<!-- ═══════════════════════════════════════
      TAB 5: SUMMARY
 ═══════════════════════════════════════ -->
 <div id="sec-summary" class="section">
@@ -1183,6 +1322,7 @@ body {
     <div id="skill-comments-summary" style="display:none; margin-top:12px; background:var(--bg); border-radius:9px; padding:12px; border:1px solid var(--border);">
       <div style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Notes from Skills Assessment</div>
     </div>
+    <div id="lesson-comments-summary" style="display:none; margin-top:12px; background:var(--bg); border-radius:9px; padding:12px; border:1px solid var(--border);"></div>
   </div>
 
   <div class="card">
@@ -1267,13 +1407,15 @@ body {
 // ══════════════════════════════════════════
 //  DATA DEFINITIONS
 // ══════════════════════════════════════════
+// Always start at the top of the page after a reload (e.g. after Clear All)
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const HOURS = [2, 4, 6, 8, 10];          // base reference — do not mutate
 let skillSess  = [1, 2, 3, 4, 5];        // skills-table session columns — expandable
 let lessonSess = [1, 2, 3, 4, 5];        // lesson-plan session checkboxes — expandable
 const GRADES = ['', '4.0', '4.5', '5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0', '8.5', '9.0'];
 
 const SKILLS = [
-  { hdr: 'Vehicle-Handling (Psychomotor) Skills' },
+  { hdr: 'Vehicle-Handling (Psychomotor) Skills', sec: 'handling' },
   { key: 'steering',            label: 'Steering' },
   { key: 'braking',             label: 'Braking' },
   { key: 'clutchShifting',      label: 'Clutch / Shifting', manualOnly: true },
@@ -1285,7 +1427,7 @@ const SKILLS = [
   { key: 'visIntersections',    label: 'Visual Skills — Intersections',   sub: true },
   { key: 'visTurns',            label: 'Visual Skills — Turns',           sub: true },
   { key: 'visParking',          label: 'Visual Skills — Parking/Backing', sub: true },
-  { hdr: 'Knowledge (Cognitive) Skills' },
+  { hdr: 'Knowledge (Cognitive) Skills', sec: 'knowledge' },
   { key: 'judgeTime',           label: 'Judgment — Time' },
   { key: 'judgeSpace',          label: 'Judgment — Space' },
   { key: 'judgeROW',            label: 'Judgment — Right of Way' },
@@ -1295,12 +1437,21 @@ const SKILLS = [
   { key: 'trafficMarkings',     label: 'Traffic — Markings',  sub: true },
   { key: 'rulesOfRoad',         label: 'Rules of the Road' },
   { key: 'commentary1',         label: 'Commentary' },
-  { hdr: 'Awareness (Perceptual) Skills' },
+  { hdr: 'Awareness (Perceptual) Skills', sec: 'awareness' },
   { key: 'hazardAwareness',     label: 'Hazard Awareness' },
   { key: 'hazardMgmt',          label: 'Hazard Management' },
   { key: 'riskAssessment',      label: 'Risk Assessment' },
   { key: 'commentary2',         label: 'Commentary' },
 ];
+// Tag every skill with the section it belongs to (used by per-section "Apply to all")
+(function () { let cur = ''; SKILLS.forEach(s => { if (s.hdr) cur = s.sec; else s.sec = cur; }); })();
+const SEC_NAMES = { handling: 'Vehicle-Handling', knowledge: 'Knowledge', awareness: 'Awareness' };
+function secFillCell(sec, h) {
+  const btn = (sec === 'knowledge' || sec === 'awareness')
+    ? `<button class="col-fill-btn sec-fill-btn" onclick="showColFill(event,${h},'${sec}')" title="Apply grade to all Session ${h} ${SEC_NAMES[sec]} skills">▾ All</button>`
+    : '';
+  return `<td class="hdr-cell">${btn}</td>`;
+}
 
 const LESSONS = [
   { lesson: 'Lesson 1 — Hours 1–2' },
@@ -1563,7 +1714,7 @@ function buildSkills() {
   const colspan = 1 + skillSess.length; // name col + hour cols
   SKILLS.forEach(s => {
     if (s.hdr) {
-      html += `<tr class="skill-hdr"><td colspan="${colspan}">${s.hdr}</td></tr>`;
+      html += `<tr class="skill-hdr" data-sec="${s.sec}"><td class="hdr-nm">${s.hdr}</td>${skillSess.map(h => secFillCell(s.sec, h)).join('')}</tr>`;
     } else {
       const cells = skillSess.map(h => gradeCell(s.key, h)).join('');
       const rowId    = s.manualOnly ? ` id="skill-row-${s.key}"` : '';
@@ -1594,9 +1745,10 @@ function addSkillsHour() {
   // Update each tbody row
   document.querySelectorAll('#skills-tbody tr').forEach(row => {
     if (row.classList.contains('skill-hdr')) {
-      // Expand colspan by 1
-      const td = row.querySelector('td');
-      if (td) td.colSpan = parseInt(td.colSpan || td.getAttribute('colspan') || 6) + 1;
+      // Add a per-session cell (holds the section's "Apply to all" button)
+      const tmpH = document.createElement('table');
+      tmpH.innerHTML = `<tbody><tr>${secFillCell(row.dataset.sec, nextHour)}</tr></tbody>`;
+      row.appendChild(tmpH.querySelector('td'));
     } else {
       // Derive skill key from the first select in this row
       const firstSel = row.querySelector('select.grade-sel');
@@ -1654,12 +1806,7 @@ function removeSkillsHour() {
 
   // Remove last cell from every tbody row
   document.querySelectorAll('#skills-tbody tr').forEach(row => {
-    if (row.classList.contains('skill-hdr')) {
-      const td = row.querySelector('td');
-      if (td) td.colSpan = td.colSpan - 1;
-    } else {
-      if (row.lastElementChild) row.removeChild(row.lastElementChild);
-    }
+    if (row.lastElementChild) row.removeChild(row.lastElementChild);
   });
 
   // Shrink min-width back
@@ -1677,11 +1824,14 @@ function removeLessonHour() {
   if (lessonSess.length <= 5) return;
   lessonSess.pop();
 
-  // Remove last hbox from every activity row
-  document.querySelectorAll('#lesson-content .act-row').forEach(row => {
-    const hourBoxes = row.querySelector('.hour-boxes');
+  // Remove last hbox + its note box from every activity row
+  document.querySelectorAll('#lesson-content .act-wrap').forEach(w => {
+    const hourBoxes = w.querySelector('.hour-boxes');
     if (hourBoxes && hourBoxes.lastElementChild) hourBoxes.removeChild(hourBoxes.lastElementChild);
+    const notes = w.querySelector('.lc-notes');
+    if (notes && notes.lastElementChild) notes.removeChild(notes.lastElementChild);
   });
+  updateLessonCommentsSummary();
 
   syncLessonHourBtns();
   debounceSave();
@@ -1691,26 +1841,54 @@ function addLessonHour() {
   const nextHour = lessonSess[lessonSess.length - 1] + 1;
   lessonSess.push(nextHour);
 
-  // Append a new hbox to every activity row's hour-boxes div
-  document.querySelectorAll('#lesson-content .act-row').forEach(row => {
-    const hourBoxes = row.querySelector('.hour-boxes');
-    if (!hourBoxes) return;
-
-    // Derive the activity key from an existing checkbox id: lp-{key}-h{n}
-    const firstChk = hourBoxes.querySelector('input[type="checkbox"]');
-    if (!firstChk) return;
-    const parts = firstChk.id.split('-'); // ['lp', key, 'h2']
-    const key = parts[1];
-
-    const hbox = document.createElement('div');
-    hbox.className = 'hbox';
-    hbox.innerHTML = `<span>${nextHour}</span><input type="checkbox" id="lp-${key}-h${nextHour}" onchange="debounceSave()">`;
-    hourBoxes.appendChild(hbox);
+  // Append a new hbox + note box to every activity row
+  document.querySelectorAll('#lesson-content .act-wrap').forEach(w => {
+    const key = w.dataset.key;
+    w.querySelector('.hour-boxes').insertAdjacentHTML('beforeend', lessonBoxHTML(key, nextHour));
+    w.querySelector('.lc-notes').insertAdjacentHTML('beforeend', lessonNoteHTML(key, w.dataset.label, nextHour));
   });
 
   syncLessonHourBtns();
 
   debounceSave();
+}
+
+function lessonBoxHTML(key, h) {
+  return `<div class="hbox"><span>${h}</span><input type="checkbox" id="lp-${key}-h${h}" onchange="debounceSave()">` +
+    `<div class="lc-ctl"><button class="gc-toggle" onclick="toggleLessonNote('${key}',${h})" title="Add note">✎</button><span class="gc-star" id="lcs-${key}-${h}">✦</span></div></div>`;
+}
+function lessonNoteHTML(key, label, h) {
+  return `<div class="lc-box" id="lcb-${key}-${h}" style="display:none"><div class="lc-lbl">Session ${h} — ${label}</div>` +
+    `<textarea class="lc-txt" id="lc-${key}-${h}" placeholder="Note…" oninput="onLessonNote('${key}',${h})"></textarea></div>`;
+}
+function toggleLessonNote(key, h) {
+  const box = document.getElementById(`lcb-${key}-${h}`);
+  if (!box) return;
+  const show = box.style.display === 'none';
+  box.style.display = show ? 'block' : 'none';
+  if (show) document.getElementById(`lc-${key}-${h}`).focus();
+}
+function onLessonNote(key, h) {
+  const el = document.getElementById(`lc-${key}-${h}`);
+  const star = document.getElementById(`lcs-${key}-${h}`);
+  if (star) star.style.display = el.value.trim() ? 'inline' : 'none';
+  updateLessonCommentsSummary();
+  debounceSave();
+}
+function updateLessonCommentsSummary() {
+  const div = document.getElementById('lesson-comments-summary');
+  if (!div) return;
+  const entries = [];
+  lessonSess.forEach(h => {
+    LESSONS.filter(l => l.hours).forEach(l => {
+      const el = document.getElementById(`lc-${l.key}-${h}`);
+      if (el && el.value.trim()) entries.push({ h, label: l.label, text: el.value.trim() });
+    });
+  });
+  if (!entries.length) { div.style.display = 'none'; return; }
+  div.style.display = 'block';
+  div.innerHTML = `<div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Notes from Lessons</div>` +
+    entries.map(e => `<div class="sc-entry"><strong>Session ${e.h} — ${mtEsc(e.label)}:</strong> ${mtEsc(e.text)}</div>`).join('');
 }
 
 function buildLessons() {
@@ -1726,13 +1904,15 @@ function buildLessons() {
         <label for="lp-${item.key}">✓ ${item.label}</label>
       </div>`;
     } else if (item.hours) {
-      const boxes = lessonSess.map(h =>
-        `<div class="hbox"><span>${h}</span><input type="checkbox" id="lp-${item.key}-h${h}" onchange="debounceSave()"></div>`
-      ).join('');
+      const boxes = lessonSess.map(h => lessonBoxHTML(item.key, h)).join('');
+      const notes = lessonSess.map(h => lessonNoteHTML(item.key, item.label, h)).join('');
       html += `
-      <div class="act-row">
-        <div class="act-name">${item.label}</div>
-        <div class="hour-boxes">${boxes}</div>
+      <div class="act-wrap" data-key="${item.key}" data-label="${item.label}">
+        <div class="act-row">
+          <div class="act-name">${item.label}</div>
+          <div class="hour-boxes">${boxes}</div>
+        </div>
+        <div class="lc-notes">${notes}</div>
       </div>`;
     }
   });
@@ -1906,12 +2086,22 @@ document.querySelectorAll('input[name="pickup"]').forEach(r => {
 // ══════════════════════════════════════════
 //  TAB NAVIGATION
 // ══════════════════════════════════════════
-function showTab(name) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+const TAB_ORDER = ['student', 'sessions', 'skills', 'lessons', 'mock', 'summary'];
+let currentTab = 'student';
+
+function showTab(name, dir, instant) {
+  const prev = TAB_ORDER.indexOf(currentTab), next = TAB_ORDER.indexOf(name);
+  if (dir == null) dir = next >= prev ? 1 : -1;
+  currentTab = name;
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active', 'slide-next', 'slide-prev'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(`sec-${name}`).classList.add('active');
+  const sec = document.getElementById(`sec-${name}`);
+  sec.classList.add('active');
+  if (next !== prev && !instant) sec.classList.add(dir > 0 ? 'slide-next' : 'slide-prev');
   document.getElementById(`tab-${name}`).classList.add('active');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.body.classList.toggle('mock-active', name === 'mock');
+  if (name === 'mock') refreshMock();
+  if (!instant) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // ══════════════════════════════════════════
@@ -2004,6 +2194,26 @@ function gatherData() {
       }
     });
   });
+
+  // Lesson notes
+  d.lessonComments = {};
+  LESSONS.filter(l => l.hours).forEach(l => {
+    lessonSess.forEach(h => {
+      const el = document.getElementById(`lc-${l.key}-${h}`);
+      if (el && el.value.trim()) {
+        if (!d.lessonComments[l.key]) d.lessonComments[l.key] = {};
+        d.lessonComments[l.key][h] = el.value;
+      }
+    });
+  });
+
+  // Mock tests (marks are stored in the order they were made, with timestamps)
+  captureMock();
+  d.mockIdx = mockIdx;
+  d.mockTests = mockTests.map((t, i) => ({
+    n: i + 1, date: t.date, examiner: t.examiner, route: t.route, comments: t.comments,
+    pp: t.pp, hp: t.hp, log: t.log.map(m => ({ id: m.id, t: m.t }))
+  }));
 
   // Lessons
   d.lessonSess = [...lessonSess];
@@ -2155,6 +2365,31 @@ function applyData(d) {
     });
     updateSkillCommentsSummary();
   }
+
+  // Lesson notes (clear first so an import never leaves stale notes behind)
+  document.querySelectorAll('.lc-txt').forEach(t => { t.value = ''; });
+  document.querySelectorAll('[id^="lcs-"]').forEach(st => { st.style.display = 'none'; });
+  document.querySelectorAll('.lc-box').forEach(b => { b.style.display = 'none'; });
+  if (d.lessonComments) {
+    LESSONS.filter(l => l.hours).forEach(l => {
+      if (!d.lessonComments[l.key]) return;
+      lessonSess.forEach(h => {
+        const el = document.getElementById(`lc-${l.key}-${h}`);
+        const val = d.lessonComments[l.key][h];
+        if (el && val) {
+          el.value = val;
+          const box = document.getElementById(`lcb-${l.key}-${h}`);
+          const star = document.getElementById(`lcs-${l.key}-${h}`);
+          if (box) box.style.display = 'block';
+          if (star) star.style.display = 'inline';
+        }
+      });
+    });
+  }
+  updateLessonCommentsSummary();
+
+  // Mock test marks
+  restoreMockTests(d);
 }
 
 function saveData() {
@@ -2540,6 +2775,8 @@ function importJSON() {
 function clearForm() {
   if (confirm('Clear all form data? This cannot be undone.')) {
     localStorage.removeItem('driver_eval_v2');
+    // Remember where the user was so the reload lands on the same tab and scroll position
+    try { sessionStorage.setItem('driver_after_clear', JSON.stringify({ tab: currentTab, y: window.scrollY })); } catch (e) {}
     location.reload();
   }
 }
@@ -2898,14 +3135,17 @@ window.onbeforeprint = buildPrintLayout;
 // ══════════════════════════════════════════
 //  COLUMN FILL (apply one grade to a whole session column)
 // ══════════════════════════════════════════
-function showColFill(event, sessNum) {
+function showColFill(event, sessNum, sec) {
   event.stopPropagation();
   const popup  = document.getElementById('col-fill-popup');
   const title  = document.getElementById('cfp-title');
   const grid   = document.getElementById('cfp-grid');
   popup.dataset.sess = sessNum;
+  popup.dataset.sec  = sec || 'all';
 
-  title.textContent = `Apply grade to ALL Session ${sessNum} skills`;
+  title.textContent = sec
+    ? `Apply grade to ALL Session ${sessNum} ${SEC_NAMES[sec]} skills`
+    : `Apply grade to ALL Session ${sessNum} skills`;
 
   // Build grade picker buttons (skip empty first entry)
   const gradeOpts = GRADES.filter(g => g !== '');
@@ -2927,7 +3167,8 @@ function showColFill(event, sessNum) {
 function applyGradeToCol(grade) {
   const popup    = document.getElementById('col-fill-popup');
   const sessNum  = parseInt(popup.dataset.sess);
-  SKILLS.filter(s => s.key).forEach(s => {
+  const sec      = popup.dataset.sec || 'all';
+  SKILLS.filter(s => s.key && (sec === 'all' || s.sec === sec)).forEach(s => {
     const el = document.getElementById(`sk-${s.key}-${sessNum}`);
     if (el) el.value = grade;
   });
@@ -2944,6 +3185,376 @@ document.addEventListener('pointerdown', e => {
     popup.style.display = 'none';
   }
 });
+
+// ══════════════════════════════════════════
+//  MOCK ROAD TEST (Class 5 examiner checklist — not printed)
+// ══════════════════════════════════════════
+const MT_LIMIT = 75; // Classes 5/6: more than 75 points or any 'F' = fail
+const MOCK = [
+  { sec: 'A', title: 'Controls', items: [
+    ['Knowledge and/or use of equipment', 5],
+    ['One handed steering - hand position', 5],
+    ['Steering control - wanders / recovery', 10],
+    ['Shifts too soon / late / lags', 5],
+    ['Improper use of gears / grinds', 10],
+    ['Improper use of clutch / stalls / coasts', 10],
+    ['Improper use of brake / park brake', 10],
+    ['Improper use of accelerator', 10],
+    ['Signals too soon / late', 5],
+    ['Signals - Improper / not cancelled / none', 10] ] },
+  { sec: 'B', title: 'Parking / Starting / Backing', items: [
+    ['Fails to set brake / gear', 5],
+    ['Observation - backing / starting', 10],
+    ['Judgement - vehicle / wheels / angle', 10],
+    ['Hits curb hard', 10],
+    ['Rolls back', 10],
+    ['Unsure / too slow', 10] ] },
+  { sec: 'C', title: 'Lane Driving / Changing / Position', items: [
+    ['Fails to check mirror', 10],
+    ['Fails to check blind spot / late', 10],
+    ['Uncertain / hesitant', 5],
+    ['Road position - straddles lane', 10],
+    ['Too close / far - stop / pass / follow', 10],
+    ['Improper lane change / late / slows', 10],
+    ['Fails to observe sign / conditions', 10] ] },
+  { sec: 'D', title: 'Intersections / Turning / RR', items: [
+    ['Blocks Xwalk / intersection / stopline', 10],
+    ['Stops too far back', 10],
+    ['Unnecessary stop', 10],
+    ['Fails to stop leaving parking lot', 10],
+    ['Fails to observe conditions / late', 10],
+    ['Left turn - cuts corner / turns wide / lags', 5],
+    ['Left turn - wrong lane - before / after', 10],
+    ['Right turn - cuts corner / turns wide', 5],
+    ['Right turn - wrong lane - before / after', 10],
+    ['Incorrect position - vehicle / wheels', 10],
+    ['Too fast - before / during', 10],
+    ['Too slow - before / during', 10] ] },
+  { sec: 'E', title: 'Traffic Lights / Signs', items: [
+    ['Fails to anticipate / observe', 5],
+    ['Judgement - green / amber / red', 10],
+    ['Judgement - stop / yield / other', 10] ] },
+  { sec: 'F', title: 'Right-of-Way', items: [
+    ['Uncertain / hesitant', 5],
+    ['Fails to assume own right of way', 10],
+    ['Aggressive / judgement', 10] ] },
+  { sec: 'G', title: 'Speed', items: [
+    ['Too fast for conditions', 10],
+    ['Too slow for conditions', 10] ] },
+];
+// Section L items 2-14 (item 1, accumulated points, is calculated automatically). [label, code]
+const MOCK_DQ = [
+  ['Right of way violation - vehicle / pedestrian', 'A'],
+  ['Traffic light violation', 'B'],
+  ['Stop sign violation', 'C'],
+  ['Speeding violation', 'D'],
+  ['Other violation', 'E'],
+  ['Climbs over curb', 'F'],
+  ['Lacks caution at uncontrolled intersection', 'G'],
+  ['Obstructs traffic', 'H'],
+  ['Unable to perform skill maneuver', 'I'],
+  ['Hits vehicle / object', 'J'],
+  ['Lacks skill and control', 'E'],
+  ['Unsafe action', 'E'],
+  ['Commercial vehicle pre-trip failure', 'K'],
+];
+
+let mockLog = []; // marks of the mock test currently on screen: [{ id: 'A3-2' | 'L5', t: epoch ms }] in the order made
+function blankMock(n) { return { n: n, date: '', examiner: '', route: '', comments: '', pp: false, hp: false, log: [] }; }
+let mockTests = [blankMock(1)]; // every mock test for this student
+let mockIdx = 0;                // which one is on screen
+
+function mtEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function buildMock() {
+  const host = document.getElementById('mock-sections');
+  if (!host) return;
+  let html = '';
+  MOCK.forEach(s => {
+    html += `<div class="card mt-card"><div class="mt-title"><span class="mt-letter">${s.sec}</span><span class="mt-ttl">${s.title}</span><span class="mt-sub" id="mt-sub-${s.sec}">0 pts</span></div>`;
+    if (s.sec === 'B') {
+      html += `<div class="mt-pp"><label><input type="checkbox" id="mock-pp" onchange="debounceSave()"> PP</label><label><input type="checkbox" id="mock-hp" onchange="debounceSave()"> HP</label></div>`;
+    }
+    html += `<div class="mt-head"><span></span><span>Pts</span><span>1</span><span>2</span><span>3</span></div>`;
+    s.items.forEach((it, i) => {
+      const k = s.sec + (i + 1);
+      let boxes = '';
+      for (let n = 1; n <= 3; n++) {
+        boxes += `<label class="mt-cb"><input type="checkbox" id="mk-${k}-${n}" data-id="${k}-${n}" onchange="onMock(this)"><span></span></label>`;
+      }
+      html += `<div class="mt-row" id="mtr-${k}"><div class="mt-nm"><b>${i + 1}.</b> ${it[0]}</div><div class="mt-val">${it[1]}</div>${boxes}</div>`;
+    });
+    html += `</div>`;
+  });
+  html += `<div class="card mt-card mt-dq"><div class="mt-title"><span class="mt-letter" style="background:#7F1D1D">L</span><span class="mt-ttl">Road Test Disqualifications</span></div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Any one of these is an automatic fail. Accumulated points over ${MT_LIMIT} also fail (calculated for you).</div>`;
+  MOCK_DQ.forEach((d, i) => {
+    const n = i + 2;
+    html += `<div class="mt-dq-row" id="mtr-L${n}"><div class="mt-nm"><b>${n}.</b> ${d[0]}</div><div class="mt-code">${d[1]}</div>` +
+      `<label class="mt-cb"><input type="checkbox" id="mk-L${n}" data-id="L${n}" onchange="onMock(this)"><span></span></label></div>`;
+  });
+  html += `</div>`;
+  host.innerHTML = html;
+}
+
+function onMock(cb) {
+  const id = cb.dataset.id;
+  mockLog = mockLog.filter(m => m.id !== id);
+  if (cb.checked) mockLog.push({ id: id, t: Date.now() });
+  refreshMock();
+  debounceSave();
+}
+
+function mockScore() {
+  let total = 0;
+  const subs = {};
+  MOCK.forEach(s => {
+    let p = 0;
+    s.items.forEach((it, i) => {
+      for (let n = 1; n <= 3; n++) {
+        const c = document.getElementById(`mk-${s.sec}${i + 1}-${n}`);
+        if (c && c.checked) p += it[1];
+      }
+    });
+    subs[s.sec] = p;
+    total += p;
+  });
+  let dq = 0;
+  MOCK_DQ.forEach((d, i) => {
+    const c = document.getElementById(`mk-L${i + 2}`);
+    if (c && c.checked) dq++;
+  });
+  return { total: total, subs: subs, dq: dq, fail: total > MT_LIMIT || dq > 0 };
+}
+
+function mockItemInfo(id) {
+  if (id.charAt(0) === 'L') {
+    const d = MOCK_DQ[parseInt(id.slice(1), 10) - 2];
+    return d ? { dq: true, title: 'Disqualification', label: d[0], pts: 0, code: d[1] } : null;
+  }
+  const m = /^([A-G])(\d+)-(\d)$/.exec(id);
+  if (!m) return null;
+  const s = MOCK.find(x => x.sec === m[1]);
+  const it = s && s.items[parseInt(m[2], 10) - 1];
+  if (!it) return null;
+  return { dq: false, title: s.title, label: it[0], pts: it[1], n: parseInt(m[3], 10), num: m[1] + m[2] };
+}
+
+function refreshMock() {
+  if (!document.getElementById('mock-score')) return;
+  const sc = mockScore();
+
+  MOCK.forEach(s => {
+    const sub = document.getElementById(`mt-sub-${s.sec}`);
+    if (sub) sub.textContent = sc.subs[s.sec] + ' pts';
+    s.items.forEach((it, i) => {
+      const row = document.getElementById(`mtr-${s.sec}${i + 1}`);
+      if (!row) return;
+      const hit = [1, 2, 3].some(n => document.getElementById(`mk-${s.sec}${i + 1}-${n}`).checked);
+      row.classList.toggle('hit', hit);
+    });
+  });
+  MOCK_DQ.forEach((d, i) => {
+    const row = document.getElementById(`mtr-L${i + 2}`);
+    if (row) row.classList.toggle('hit', document.getElementById(`mk-L${i + 2}`).checked);
+  });
+
+  const cls = sc.fail ? 'bad' : 'ok';
+  const status = sc.fail ? 'FAIL' : 'PASS';
+  let note = '';
+  if (sc.total > MT_LIMIT) note += `<div class="mt-note">Over ${MT_LIMIT} points</div>`;
+  if (sc.dq) note += `<div class="mt-note">${sc.dq} disqualifying fault${sc.dq > 1 ? 's' : ''} (F)</div>`;
+  document.getElementById('mock-score').innerHTML =
+    `<div class="mt-big ${cls}">${sc.total}<small> / ${MT_LIMIT} pts</small></div><div class="mt-status ${cls}">${status}</div>${note}`;
+  const pill = document.getElementById('mock-pill');
+  if (pill) { pill.className = cls; pill.textContent = `${sc.total} pts · ${status}`; }
+
+  renderMockTabs();
+
+  // ── Chronological summary ──
+  const log = mockLog
+    .map((m, idx) => ({ id: m.id, t: m.t, idx: idx, info: mockItemInfo(m.id) }))
+    .filter(m => m.info)
+    .sort((a, b) => (a.t - b.t) || (a.idx - b.idx));
+  const name = (document.getElementById('studentName').value || '').trim();
+  const date = document.getElementById('mock-date').value;
+  const exam = (document.getElementById('mock-examiner').value || '').trim();
+  const cmt  = (document.getElementById('mock-comments').value || '').trim();
+  const park = ['pp', 'hp'].filter(k => document.getElementById('mock-' + k).checked).map(k => k.toUpperCase());
+
+  let run = 0;
+  const items = log.map((m, i) => {
+    const time = new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (m.info.dq) {
+      return `<li class="ms-dq"><span class="ms-n">${i + 1}</span><div class="ms-d">Disqualification (${m.info.code}): ${mtEsc(m.info.label)}<small>${time}</small></div><div class="ms-p">F</div></li>`;
+    }
+    run += m.info.pts;
+    const over = run > MT_LIMIT ? ' style="color:#DC2626"' : '';
+    return `<li><span class="ms-n">${i + 1}</span><div class="ms-d"><b>${m.info.num}</b> ${mtEsc(m.info.label)}<small>${mtEsc(m.info.title)} · mark ${m.info.n} · ${time}</small></div><div class="ms-p">+${m.info.pts}<small${over}>${run} total</small></div></li>`;
+  }).join('');
+
+  document.getElementById('mock-summary').innerHTML =
+    `<div class="mt-title"><span class="mt-ttl">Mock Test ${mockIdx + 1} Summary</span></div>` +
+    `<div class="ms-meta">${mtEsc(name || 'Student')}${date ? ' · ' + mtEsc(date) : ''}${exam ? ' · Examiner: ' + mtEsc(exam) : ''}${park.length ? ' · Tested: ' + park.join(', ') : ''}</div>` +
+    `<div class="ms-result ${cls}"><span>${status}</span><span>${sc.total} pts (fail over ${MT_LIMIT} or any F)</span></div>` +
+    (log.length ? `<ol class="ms-list">${items}</ol>` : `<div class="ms-empty">No faults marked yet.</div>`) +
+    (cmt ? `<div class="ms-cmt"><b>Comments:</b> ${mtEsc(cmt)}</div>` : '');
+}
+
+function restoreMock(m) {
+  document.querySelectorAll('#sec-mock input[data-id]').forEach(c => { c.checked = false; });
+  const pp = document.getElementById('mock-pp'), hp = document.getElementById('mock-hp');
+  if (pp) pp.checked = !!(m && m.pp);
+  if (hp) hp.checked = !!(m && m.hp);
+  mockLog = [];
+  if (m && Array.isArray(m.log)) {
+    m.log.forEach(e => {
+      const c = e && document.querySelector(`#sec-mock input[data-id="${e.id}"]`);
+      if (c) { c.checked = true; mockLog.push({ id: e.id, t: Number(e.t) || 0 }); }
+    });
+  }
+  refreshMock();
+}
+
+// Copy what is on screen into the current mock test record
+function captureMock() {
+  const t = mockTests[mockIdx];
+  if (!t) return;
+  t.date = document.getElementById('mock-date').value;
+  t.examiner = document.getElementById('mock-examiner').value;
+  t.route = document.getElementById('mock-route').value;
+  t.comments = document.getElementById('mock-comments').value;
+  t.pp = !!document.getElementById('mock-pp').checked;
+  t.hp = !!document.getElementById('mock-hp').checked;
+  t.log = mockLog.map(m => ({ id: m.id, t: m.t }));
+}
+
+// Show a mock test record on screen
+function loadMock(t) {
+  document.getElementById('mock-date').value = (t && t.date) || '';
+  document.getElementById('mock-examiner').value = (t && t.examiner) || '';
+  document.getElementById('mock-route').value = (t && t.route) || '';
+  document.getElementById('mock-comments').value = (t && t.comments) || '';
+  restoreMock(t);
+}
+
+// Restore every mock test from saved/imported data (also reads the older single-test format)
+function restoreMockTests(d) {
+  let list = [];
+  if (d && Array.isArray(d.mockTests) && d.mockTests.length) {
+    list = d.mockTests.map((t, i) => ({
+      n: i + 1, date: (t && t.date) || '', examiner: (t && t.examiner) || '', route: (t && t.route) || '',
+      comments: (t && t.comments) || '', pp: !!(t && t.pp), hp: !!(t && t.hp), log: (t && Array.isArray(t.log)) ? t.log : []
+    }));
+  } else if (d && (d.mock || d['mock-date'] || d['mock-examiner'] || d['mock-route'] || d['mock-comments'])) {
+    const m = d.mock || {};
+    list = [{ n: 1, date: d['mock-date'] || '', examiner: d['mock-examiner'] || '', route: d['mock-route'] || '',
+      comments: d['mock-comments'] || '', pp: !!m.pp, hp: !!m.hp, log: Array.isArray(m.log) ? m.log : [] }];
+  }
+  if (!list.length) list = [blankMock(1)];
+  mockTests = list;
+  mockIdx = Math.min(Math.max(parseInt(d && d.mockIdx, 10) || 0, 0), list.length - 1);
+  loadMock(mockTests[mockIdx]);
+}
+
+function mockLogScore(log) {
+  let total = 0, dq = 0;
+  (log || []).forEach(m => {
+    const info = mockItemInfo(m.id);
+    if (!info) return;
+    if (info.dq) dq++; else total += info.pts;
+  });
+  return { total: total, dq: dq, fail: total > MT_LIMIT || dq > 0 };
+}
+
+function renderMockTabs() {
+  const host = document.getElementById('mock-tabs');
+  if (!host) return;
+  host.innerHTML = mockTests.map((t, i) => {
+    const log = i === mockIdx ? mockLog : t.log;
+    const sc = mockLogScore(log);
+    const small = log.length ? `<small class="${sc.fail ? 'bad' : 'ok'}">${sc.total} pts${sc.dq ? ' · F' : ''}</small>` : '';
+    return `<button class="mt-tab${i === mockIdx ? ' on' : ''}" onclick="switchMock(${i})">Mock ${i + 1}${small}</button>`;
+  }).join('') + `<button class="mt-tab add" onclick="addMock()">＋ New</button>`;
+  const title = document.getElementById('mock-title');
+  if (title) title.textContent = `Mock Road Test ${mockIdx + 1}`;
+  const del = document.getElementById('mock-del-btn');
+  if (del) del.style.display = mockTests.length > 1 ? 'block' : 'none';
+}
+
+function switchMock(i) {
+  if (i === mockIdx || !mockTests[i]) return;
+  captureMock();
+  mockIdx = i;
+  loadMock(mockTests[mockIdx]);
+  debounceSave();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function addMock() {
+  captureMock();
+  mockTests.push(blankMock(mockTests.length + 1));
+  mockIdx = mockTests.length - 1;
+  loadMock(mockTests[mockIdx]);
+  debounceSave();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteMock() {
+  if (mockTests.length < 2) return;
+  if (!confirm(`Delete Mock Test ${mockIdx + 1}? This cannot be undone.`)) return;
+  mockTests.splice(mockIdx, 1);
+  mockIdx = Math.min(mockIdx, mockTests.length - 1);
+  loadMock(mockTests[mockIdx]);
+  debounceSave();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetMock() {
+  if (!confirm(`Clear Mock Test ${mockIdx + 1} and start it over?`)) return;
+  mockTests[mockIdx] = blankMock(mockIdx + 1);
+  loadMock(mockTests[mockIdx]);
+  debounceSave();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ══════════════════════════════════════════
+//  SWIPE BETWEEN TABS
+// ══════════════════════════════════════════
+(function initSwipe() {
+  let sx = 0, sy = 0, st = 0, ok = false, sc = null, sl = 0, smax = 0;
+  document.addEventListener('touchstart', e => {
+    ok = false; sc = null;
+    if (e.touches.length !== 1) return;
+    const t = e.target;
+    // Never hijack swipes that start in text fields, popups or overlays
+    if (t.closest('textarea, input[type="text"], input[type="number"], input[type="time"], select, .overlay.show, #col-fill-popup, #share-link-overlay')) return;
+    const scr = t.closest('.tbl-wrap, .lesson-scroll-wrap, .mt-tabs');
+    if (scr && scr.scrollWidth > scr.clientWidth + 2) {
+      sc = scr; sl = scr.scrollLeft; smax = scr.scrollWidth - scr.clientWidth;
+    }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); ok = true;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!ok) return;
+    ok = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    // Inside a sideways-scrolling table: only change tab when it was already at that edge
+    if (sc) {
+      if (dx < 0 && sl < smax - 2) return;
+      if (dx > 0 && sl > 2) return;
+    }
+    if (String(window.getSelection ? window.getSelection() : '').length) return;
+    const i = TAB_ORDER.indexOf(currentTab);
+    const n = i + (dx < 0 ? 1 : -1);
+    if (n < 0 || n >= TAB_ORDER.length) return;
+    showTab(TAB_ORDER[n], dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 
 // ══════════════════════════════════════════
 //  INIT
@@ -2965,7 +3576,18 @@ document.addEventListener('DOMContentLoaded', () => {
   buildCLSessions();
   buildSkills();
   buildLessons();
+  buildMock();
   loadData();
+  refreshMock();
+  // After "Clear All" stay on the same tab and scroll position; otherwise start at the top
+  let after = null;
+  try { after = JSON.parse(sessionStorage.getItem('driver_after_clear') || 'null'); sessionStorage.removeItem('driver_after_clear'); } catch (e) {}
+  if (after && TAB_ORDER.indexOf(after.tab) > -1) {
+    showTab(after.tab, 0, true);
+    window.scrollTo(0, after.y || 0);
+  } else {
+    window.scrollTo(0, 0);
+  }
 
   // ── Service Worker (enables PWA install + offline) ──────────────────
   if ('serviceWorker' in navigator) {

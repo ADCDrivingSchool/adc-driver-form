@@ -726,9 +726,40 @@ body {
 .mt-tab.on { background:var(--blue); color:white; border-color:var(--blue); }
 .mt-tab.on small { color:white; }
 .mt-tab.add { border-style:dashed; color:var(--blue); }
+/* Sticky category bar + picker */
+.mt-nav { position:sticky; top:var(--hdr-h, 64px); z-index:120; display:flex; gap:6px; padding:8px 0; margin-bottom:6px; background:var(--bg); }
+.mt-arrow { flex:0 0 46px; border:1.5px solid var(--border); background:white; border-radius:12px; font-size:28px; line-height:1; color:var(--blue); cursor:pointer; font-family:inherit; padding:0 0 3px; }
+.mt-arrow:active { background:var(--blue-light); }
+.mt-arrow:disabled { opacity:.3; cursor:default; }
+.mt-cur { flex:1; min-width:0; display:flex; align-items:center; gap:10px; border:2px solid var(--blue); background:white; border-radius:12px; padding:5px 12px; font-family:inherit; cursor:pointer; text-align:left; color:var(--text); min-height:50px; }
+.mt-cur:active { background:var(--blue-light); }
+.mt-cur-ic { font-size:24px; line-height:1; }
+.mt-cur-tx { flex:1; min-width:0; display:flex; flex-direction:column; }
+.mt-cur-tx b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mt-cur-tx small { font-size:11px; color:var(--muted); font-weight:600; }
+.mt-caret { color:var(--blue); font-size:16px; }
+#mock-menu { display:none; position:fixed; inset:0; z-index:180; background:rgba(0,0,0,0.4); }
+#mock-menu.open { display:block; }
+.mt-menu-box { position:absolute; left:10px; right:10px; top:var(--mm-top, 130px); max-height:calc(100% - var(--mm-top, 130px) - var(--tab-h) - 20px);
+  overflow-y:auto; background:white; border-radius:14px; box-shadow:0 8px 28px rgba(0,0,0,0.3); }
+.mt-menu-hd { padding:10px 14px 6px; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+.mt-mrow { display:flex; align-items:center; gap:12px; width:100%; padding:10px 14px; border:none; border-top:1px solid #EEF1F5; background:white; text-align:left; font-family:inherit; cursor:pointer; color:var(--text); }
+.mt-mrow:active { background:var(--bg); }
+.mt-mrow.on { background:var(--blue-light); }
+.mt-mrow .ic { font-size:24px; width:32px; text-align:center; flex-shrink:0; }
+.mt-mrow .tx { flex:1; min-width:0; }
+.mt-mrow .tx b { display:block; font-size:15px; }
+.mt-mrow .tx small { display:block; font-size:12px; color:var(--muted); line-height:1.3; margin-top:1px; }
+.mt-mrow .bd { font-size:12px; font-weight:800; color:var(--muted); white-space:nowrap; flex-shrink:0; }
+.mt-mrow .bd.hit { color:#DC2626; }
+.mt-hidden { display:none !important; }
+.mt-time { display:flex; gap:6px; }
+.mt-time input { flex:1; min-width:0; }
+.mt-now { flex-shrink:0; border:1.5px solid var(--blue-mid); background:white; color:var(--blue); font-weight:800; font-size:12px; border-radius:8px; padding:0 10px; font-family:inherit; cursor:pointer; }
+.mt-now:active { background:var(--blue-light); }
 #mock-pill { display:none; position:fixed; left:50%; transform:translateX(-50%); z-index:150;
   bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px); padding:7px 16px; border-radius:999px;
-  font-size:13px; font-weight:800; color:white; box-shadow:0 3px 12px rgba(0,0,0,0.3); pointer-events:none; }
+  font-size:13px; font-weight:800; color:white; box-shadow:0 3px 12px rgba(0,0,0,0.3); cursor:pointer; }
 body.mock-active #mock-pill { display:block; }
 #mock-pill.ok { background:var(--success); } #mock-pill.bad { background:#DC2626; }
 .ms-card { background:white; }
@@ -1235,25 +1266,44 @@ body.mock-active #mock-pill { display:block; }
   <div class="card">
     <div class="mt-title"><span class="mt-ttl" id="mock-title">Mock Road Test</span></div>
     <div class="info-box">
-      Tap a box each time a fault occurs (up to 3 per item). Each box adds the item's point value. <strong>Fail: more than 75 points, or any disqualification (F).</strong>
-    </div>
-    <div class="fg">
-      <label>Date</label>
-      <input type="text" inputmode="numeric" placeholder="yyyy-mm-dd" id="mock-date" oninput="debounceSave(); refreshMock()">
+      Tap a box for each fault (up to 3 per item). <strong>Fail: over 75 points or any F.</strong> Tap the category bar below to switch between categories.
     </div>
     <div class="row2">
       <div class="fg">
-        <label>Examiner / Instructor</label>
-        <input type="text" id="mock-examiner" placeholder="Full name" oninput="debounceSave(); refreshMock()">
+        <label>Date</label>
+        <input type="text" inputmode="numeric" placeholder="yyyy-mm-dd" id="mock-date" oninput="debounceSave(); refreshMock()">
       </div>
       <div class="fg">
         <label>Route #</label>
         <input type="text" id="mock-route" oninput="debounceSave()">
       </div>
     </div>
+    <div class="fg">
+      <label>Examiner / Instructor</label>
+      <input type="text" id="mock-examiner" placeholder="Full name" oninput="debounceSave(); refreshMock()">
+    </div>
+    <div class="row2">
+      <div class="fg">
+        <label>Start Time</label>
+        <div class="mt-time"><input type="time" id="mock-start" oninput="debounceSave(); refreshMock()"><button class="mt-now" onclick="stampMock('start')">Now</button></div>
+      </div>
+      <div class="fg">
+        <label>End Time</label>
+        <div class="mt-time"><input type="time" id="mock-end" oninput="debounceSave(); refreshMock()"><button class="mt-now" onclick="stampMock('end')">Now</button></div>
+      </div>
+    </div>
     <div class="mt-score" id="mock-score"></div>
   </div>
 
+  <div class="mt-nav" id="mock-chips">
+    <button class="mt-arrow" id="mt-prev" onclick="stepMockSection(-1)" title="Previous category">‹</button>
+    <button class="mt-cur" onclick="toggleMockMenu()">
+      <span class="mt-cur-ic" id="mtn-ic"></span>
+      <span class="mt-cur-tx"><b id="mtn-name"></b><small id="mtn-sub"></small></span>
+      <span class="mt-caret">▾</span>
+    </button>
+    <button class="mt-arrow" id="mt-next" onclick="stepMockSection(1)" title="Next category">›</button>
+  </div>
   <div id="mock-sections"></div>
 
   <div class="card">
@@ -1262,12 +1312,15 @@ body.mock-active #mock-pill { display:block; }
   </div>
 
   <div class="card ms-card" id="mock-summary"></div>
+  <button class="action-btn btn-primary" onclick="shareMockSheet()" style="margin-bottom:8px">📤 Share Scoresheet with Student (image)</button>
+  <button class="action-btn btn-ghost" onclick="shareMockText()" style="margin-bottom:16px">💬 Share as Text Instead</button>
 
   <button class="action-btn btn-danger" onclick="resetMock()" style="margin-bottom:10px">↺ Clear This Mock Test &amp; Start Over</button>
   <button class="action-btn btn-ghost" id="mock-del-btn" onclick="deleteMock()" style="margin-bottom:16px;display:none">🗑️ Delete This Mock Test</button>
 
 </div><!-- /sec-mock -->
-<div id="mock-pill"></div>
+<div id="mock-menu" onclick="closeMockMenu()"><div class="mt-menu-box" id="mock-menu-box" onclick="event.stopPropagation()"></div></div>
+<div id="mock-pill" onclick="jumpToMockSummary()" title="Jump to summary"></div>
 
 <!-- ═══════════════════════════════════════
      TAB 5: SUMMARY
@@ -2139,6 +2192,7 @@ const TAB_ORDER = ['student', 'sessions', 'skills', 'lessons', 'mock', 'summary'
 let currentTab = 'student';
 
 function showTab(name, dir, instant) {
+  closeMockMenu();
   const prev = TAB_ORDER.indexOf(currentTab), next = TAB_ORDER.indexOf(name);
   if (dir == null) dir = next >= prev ? 1 : -1;
   currentTab = name;
@@ -2260,7 +2314,7 @@ function gatherData() {
   captureMock();
   d.mockIdx = mockIdx;
   d.mockTests = mockTests.map((t, i) => ({
-    n: i + 1, date: t.date, examiner: t.examiner, route: t.route, comments: t.comments,
+    n: i + 1, date: t.date, examiner: t.examiner, route: t.route, start: t.start, end: t.end, comments: t.comments,
     pp: t.pp, hp: t.hp, log: t.log.map(m => ({ id: m.id, t: m.t }))
   }));
 
@@ -3311,7 +3365,19 @@ const MOCK_DQ = [
 ];
 
 let mockLog = []; // marks of the mock test currently on screen: [{ id: 'A3-2' | 'L5', t: epoch ms }] in the order made
-function blankMock(n) { return { n: n, date: '', examiner: '', route: '', comments: '', pp: false, hp: false, log: [] }; }
+function blankMock(n) { return { n: n, date: '', examiner: '', route: '', start: '', end: '', comments: '', pp: false, hp: false, log: [] }; }
+let mockView = 'A'; // which category is on screen ('A'-'G', 'L' or 'all')
+// Plain-language names for the picker (the letters match the examiner's sheet)
+const MOCK_CATS = [
+  { sec: 'A', icon: '🎛️', name: 'Controls',              desc: 'Steering, shifting, brake, accelerator, signals' },
+  { sec: 'B', icon: '🅿️', name: 'Parking & Backing',     desc: 'Parking, backing up, starting from a stop' },
+  { sec: 'C', icon: '🛣️', name: 'Lanes & Position',      desc: 'Mirrors, blind spots, lane changes, road position' },
+  { sec: 'D', icon: '🔀', name: 'Intersections & Turns', desc: 'Stopping, left and right turns, crosswalks' },
+  { sec: 'E', icon: '🚦', name: 'Lights & Signs',        desc: 'Traffic lights, stop and yield signs' },
+  { sec: 'F', icon: '🤝', name: 'Right of Way',          desc: 'Yielding and taking your right of way' },
+  { sec: 'G', icon: '⏱️', name: 'Speed',                 desc: 'Too fast or too slow for conditions' },
+  { sec: 'L', icon: '🚫', name: 'Disqualifications',     desc: 'Automatic fail — violations and unsafe actions' },
+];
 let mockTests = [blankMock(1)]; // every mock test for this student
 let mockIdx = 0;                // which one is on screen
 
@@ -3324,7 +3390,7 @@ function buildMock() {
   if (!host) return;
   let html = '';
   MOCK.forEach(s => {
-    html += `<div class="card mt-card"><div class="mt-title"><span class="mt-letter">${s.sec}</span><span class="mt-ttl">${s.title}</span><span class="mt-sub" id="mt-sub-${s.sec}">0 pts</span></div>`;
+    html += `<div class="card mt-card" id="mt-card-${s.sec}"><div class="mt-title"><span class="mt-letter">${s.sec}</span><span class="mt-ttl">${s.title}</span><span class="mt-sub" id="mt-sub-${s.sec}">0 pts</span></div>`;
     if (s.sec === 'B') {
       html += `<div class="mt-pp"><label><input type="checkbox" id="mock-pp" onchange="debounceSave()"> PP</label><label><input type="checkbox" id="mock-hp" onchange="debounceSave()"> HP</label></div>`;
     }
@@ -3339,7 +3405,7 @@ function buildMock() {
     });
     html += `</div>`;
   });
-  html += `<div class="card mt-card mt-dq"><div class="mt-title"><span class="mt-letter" style="background:#7F1D1D">L</span><span class="mt-ttl">Road Test Disqualifications</span></div>
+  html += `<div class="card mt-card mt-dq" id="mt-card-L"><div class="mt-title"><span class="mt-letter" style="background:#7F1D1D">L</span><span class="mt-ttl">Road Test Disqualifications</span></div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Any one of these is an automatic fail. Accumulated points over ${MT_LIMIT} also fail (calculated for you).</div>`;
   MOCK_DQ.forEach((d, i) => {
     const n = i + 2;
@@ -3348,6 +3414,91 @@ function buildMock() {
   });
   html += `</div>`;
   host.innerHTML = html;
+
+  const box = document.getElementById('mock-menu-box');
+  if (box) {
+    box.innerHTML = `<div class="mt-menu-hd">Choose a category</div>` +
+      MOCK_CATS.map(c => `<button class="mt-mrow" id="mtm-${c.sec}" onclick="showMockSection('${c.sec}', true); closeMockMenu()"><span class="ic">${c.icon}</span><span class="tx"><b>${c.name}</b><small>${c.desc}</small></span><span class="bd" id="mtmb-${c.sec}">—</span></button>`).join('') +
+      `<button class="mt-mrow" id="mtm-all" onclick="showMockSection('all', true); closeMockMenu()"><span class="ic">📋</span><span class="tx"><b>Show everything</b><small>All categories in one long list</small></span><span class="bd"></span></button>`;
+  }
+  showMockSection(mockView, false);
+}
+
+function jumpScroll(y) {
+  try { window.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); }
+}
+function hdrHeight() { const h = document.querySelector('.app-header'); return h ? h.offsetHeight : 64; }
+
+// Show one category at a time (or all), keeping the category bar pinned under the header
+function showMockSection(sec, fromTap) {
+  mockView = sec;
+  ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'L'].forEach(k => {
+    const card = document.getElementById('mt-card-' + k);
+    if (card) card.classList.toggle('mt-hidden', sec !== 'all' && k !== sec);
+  });
+  document.querySelectorAll('.mt-mrow').forEach(r => r.classList.toggle('on', r.id === 'mtm-' + sec));
+  updateMockNav();
+  if (fromTap) {
+    const bar = document.getElementById('mock-chips');
+    const hh = hdrHeight();
+    if (bar && bar.getBoundingClientRect().top <= hh + 2) { // bar is pinned: put the new category right under it
+      const first = document.getElementById('mt-card-' + (sec === 'all' ? 'A' : sec));
+      if (first) jumpScroll(Math.max(0, first.getBoundingClientRect().top + window.scrollY - hh - bar.offsetHeight - 8));
+    }
+  }
+}
+
+function updateMockNav() {
+  const ic = document.getElementById('mtn-ic'), nm = document.getElementById('mtn-name'), sb = document.getElementById('mtn-sub');
+  if (!ic) return;
+  const order = MOCK_CATS.map(c => c.sec);
+  const i = order.indexOf(mockView);
+  const prev = document.getElementById('mt-prev'), next = document.getElementById('mt-next');
+  if (mockView === 'all') {
+    ic.textContent = '📋'; nm.textContent = 'All categories'; sb.textContent = 'Tap to pick a single category';
+    prev.disabled = true; next.disabled = true;
+    return;
+  }
+  const cat = MOCK_CATS[i];
+  const sc = mockScore();
+  const pts = cat.sec === 'L' ? sc.dq : sc.subs[cat.sec];
+  ic.textContent = cat.icon; nm.textContent = cat.name;
+  sb.textContent = `${i + 1} of ${order.length} · ` + (cat.sec === 'L' ? (pts ? `${pts} disqualifying` : 'none marked') : (pts ? `${pts} pts so far` : 'no faults yet')) + ' · tap to switch';
+  prev.disabled = i <= 0; next.disabled = i >= order.length - 1;
+}
+
+function stepMockSection(dir) {
+  const order = MOCK_CATS.map(c => c.sec);
+  const i = order.indexOf(mockView);
+  if (i < 0) return;
+  const n = i + dir;
+  if (n < 0 || n >= order.length) return;
+  showMockSection(order[n], true);
+}
+
+function toggleMockMenu() {
+  const m = document.getElementById('mock-menu');
+  if (m.classList.contains('open')) { closeMockMenu(); return; }
+  const bar = document.getElementById('mock-chips');
+  m.style.setProperty('--mm-top', Math.round(bar.getBoundingClientRect().bottom + 4) + 'px');
+  m.classList.add('open');
+}
+function closeMockMenu() {
+  const m = document.getElementById('mock-menu');
+  if (m) m.classList.remove('open');
+}
+
+function stampMock(which) {
+  const n = new Date();
+  const hhmm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  const el = document.getElementById(which === 'end' ? 'mock-end' : 'mock-start');
+  el.value = hhmm;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function jumpToMockSummary() {
+  const el = document.getElementById('mock-summary');
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hdrHeight() - 10, behavior: 'smooth' });
 }
 
 function onMock(cb) {
@@ -3411,6 +3562,12 @@ function refreshMock() {
     const row = document.getElementById(`mtr-L${i + 2}`);
     if (row) row.classList.toggle('hit', document.getElementById(`mk-L${i + 2}`).checked);
   });
+  MOCK_CATS.forEach(c => {
+    const pts = c.sec === 'L' ? sc.dq : sc.subs[c.sec];
+    const b = document.getElementById('mtmb-' + c.sec);
+    if (b) { b.textContent = pts ? (c.sec === 'L' ? 'F ' + pts : pts + ' pts') : '—'; b.classList.toggle('hit', pts > 0); }
+  });
+  updateMockNav();
 
   const cls = sc.fail ? 'bad' : 'ok';
   const status = sc.fail ? 'FAIL' : 'PASS';
@@ -3435,6 +3592,13 @@ function refreshMock() {
   const cmt  = (document.getElementById('mock-comments').value || '').trim();
   const park = ['pp', 'hp'].filter(k => document.getElementById('mock-' + k).checked).map(k => k.toUpperCase());
 
+  const stT = document.getElementById('mock-start').value, enT = document.getElementById('mock-end').value;
+  let timing = '';
+  if (stT) timing += ' · Started ' + stT;
+  if (enT) timing += ' · Ended ' + enT;
+  const durH = minsToHrs(stT, enT);
+  if (durH > 0) timing += ' (' + fmtDur(durH) + ')';
+
   let run = 0;
   const items = log.map((m, i) => {
     const time = new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -3448,7 +3612,7 @@ function refreshMock() {
 
   document.getElementById('mock-summary').innerHTML =
     `<div class="mt-title"><span class="mt-ttl">Mock Test ${mockIdx + 1} Summary</span></div>` +
-    `<div class="ms-meta">${mtEsc(name || 'Student')}${date ? ' · ' + mtEsc(date) : ''}${exam ? ' · Examiner: ' + mtEsc(exam) : ''}${park.length ? ' · Tested: ' + park.join(', ') : ''}</div>` +
+    `<div class="ms-meta">${mtEsc(name || 'Student')}${date ? ' · ' + mtEsc(date) : ''}${exam ? ' · Examiner: ' + mtEsc(exam) : ''}${timing}${park.length ? ' · Tested: ' + park.join(', ') : ''}</div>` +
     `<div class="ms-result ${cls}"><span>${status}</span><span>${sc.total} pts (fail over ${MT_LIMIT} or any F)</span></div>` +
     (log.length ? `<ol class="ms-list">${items}</ol>` : `<div class="ms-empty">No faults marked yet.</div>`) +
     (cmt ? `<div class="ms-cmt"><b>Comments:</b> ${mtEsc(cmt)}</div>` : '');
@@ -3476,6 +3640,8 @@ function captureMock() {
   t.date = document.getElementById('mock-date').value;
   t.examiner = document.getElementById('mock-examiner').value;
   t.route = document.getElementById('mock-route').value;
+  t.start = document.getElementById('mock-start').value;
+  t.end = document.getElementById('mock-end').value;
   t.comments = document.getElementById('mock-comments').value;
   t.pp = !!document.getElementById('mock-pp').checked;
   t.hp = !!document.getElementById('mock-hp').checked;
@@ -3487,6 +3653,8 @@ function loadMock(t) {
   document.getElementById('mock-date').value = (t && t.date) || '';
   document.getElementById('mock-examiner').value = (t && t.examiner) || '';
   document.getElementById('mock-route').value = (t && t.route) || '';
+  document.getElementById('mock-start').value = (t && t.start) || '';
+  document.getElementById('mock-end').value = (t && t.end) || '';
   document.getElementById('mock-comments').value = (t && t.comments) || '';
   restoreMock(t);
 }
@@ -3496,12 +3664,12 @@ function restoreMockTests(d) {
   let list = [];
   if (d && Array.isArray(d.mockTests) && d.mockTests.length) {
     list = d.mockTests.map((t, i) => ({
-      n: i + 1, date: (t && t.date) || '', examiner: (t && t.examiner) || '', route: (t && t.route) || '',
+      n: i + 1, date: (t && t.date) || '', examiner: (t && t.examiner) || '', route: (t && t.route) || '', start: (t && t.start) || '', end: (t && t.end) || '',
       comments: (t && t.comments) || '', pp: !!(t && t.pp), hp: !!(t && t.hp), log: (t && Array.isArray(t.log)) ? t.log : []
     }));
   } else if (d && (d.mock || d['mock-date'] || d['mock-examiner'] || d['mock-route'] || d['mock-comments'])) {
     const m = d.mock || {};
-    list = [{ n: 1, date: d['mock-date'] || '', examiner: d['mock-examiner'] || '', route: d['mock-route'] || '',
+    list = [{ n: 1, start: '', end: '', date: d['mock-date'] || '', examiner: d['mock-examiner'] || '', route: d['mock-route'] || '',
       comments: d['mock-comments'] || '', pp: !!m.pp, hp: !!m.hp, log: Array.isArray(m.log) ? m.log : [] }];
   }
   if (!list.length) list = [blankMock(1)];
@@ -3571,6 +3739,189 @@ function resetMock() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+
+// ══════════════════════════════════════════
+//  SHARE MOCK TEST SCORESHEET
+// ══════════════════════════════════════════
+function mockSheetData() {
+  const val = id => (document.getElementById(id).value || '').trim();
+  const sc = mockScore();
+  const log = mockLog
+    .map((m, idx) => ({ id: m.id, t: m.t, idx: idx, info: mockItemInfo(m.id) }))
+    .filter(m => m.info)
+    .sort((a, b) => (a.t - b.t) || (a.idx - b.idx));
+  let run = 0;
+  const rows = log.map((m, i) => {
+    const time = new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (m.info.dq) return { n: i + 1, dq: true, main: `Disqualification (${m.info.code}): ${m.info.label}`, sub: time, pts: 'F', total: '' };
+    run += m.info.pts;
+    return { n: i + 1, dq: false, main: `${m.info.num}  ${m.info.label}`, sub: `${m.info.title} · mark ${m.info.n} · ${time}`, pts: '+' + m.info.pts, total: run + ' total', over: run > MT_LIMIT };
+  });
+  const cats = MOCK.filter(s => sc.subs[s.sec] > 0).map(s => ({ title: s.title, pts: sc.subs[s.sec] }));
+  const st = val('mock-start'), en = val('mock-end'), dur = minsToHrs(st, en);
+  return {
+    testNo: mockIdx + 1, name: val('studentName') || 'Student', date: val('mock-date'), examiner: val('mock-examiner'), route: val('mock-route'),
+    start: st, end: en, dur: dur > 0 ? fmtDur(dur) : '',
+    park: ['pp', 'hp'].filter(k => document.getElementById('mock-' + k).checked).map(k => k.toUpperCase()),
+    school: val('schoolName'), sc: sc, rows: rows, cats: cats, comments: val('mock-comments')
+  };
+}
+
+function mockSheetText(d) {
+  const L = [];
+  L.push(`Mock Road Test ${d.testNo} — ${d.name}`);
+  const meta = [d.date, d.examiner ? 'Examiner: ' + d.examiner : '', d.route ? 'Route ' + d.route : ''].filter(Boolean).join(' · ');
+  if (meta) L.push(meta);
+  const timing = [d.start ? 'Started ' + d.start : '', d.end ? 'Ended ' + d.end : ''].filter(Boolean).join(' · ') + (d.dur ? ` (${d.dur})` : '');
+  if (timing) L.push(timing);
+  L.push(`RESULT: ${d.sc.fail ? 'FAIL' : 'PASS'} — ${d.sc.total} pts (fail over ${MT_LIMIT} pts or any F)`);
+  if (d.cats.length) L.push('By category: ' + d.cats.map(c => `${c.title} ${c.pts}`).join(', '));
+  L.push('');
+  if (d.rows.length) {
+    L.push('Faults in order:');
+    d.rows.forEach(r => L.push(`${r.n}. ${r.main.replace('  ', ' ')} (${r.sub})  ${r.pts}${r.total ? ' → ' + r.total : ''}`));
+  } else L.push('No faults marked.');
+  if (d.comments) { L.push(''); L.push('Comments: ' + d.comments); }
+  return L.join('\n');
+}
+
+function wrapLines(ctx, text, maxW) {
+  const words = String(text).split(/\s+/), lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test;
+  });
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+// Draws the scoresheet in 540-unit-wide coordinates; returns the height used
+function paintMockSheet(ctx, d, fill, H) {
+  const W = 540, P = 22, FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  const f = (size, weight) => { ctx.font = `${weight || 400} ${size}px ${FONT}`; };
+  ctx.textBaseline = 'alphabetic';
+  if (fill) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); }
+  // header band
+  ctx.fillStyle = '#4B5563'; ctx.fillRect(0, 0, W, 64);
+  ctx.fillStyle = '#FFFFFF'; f(19, 800); ctx.fillText('Mock Road Test Scoresheet', P, 29);
+  ctx.fillStyle = '#E5E7EB'; f(12, 500); ctx.fillText(d.school || 'D.R.I.V.E.R. Evaluation', P, 49);
+  let y = 94;
+  ctx.fillStyle = '#111827'; f(22, 800); ctx.fillText(d.name, P, y); y += 24;
+  ctx.fillStyle = '#6B7280'; f(13, 500);
+  const meta = [`Mock Test ${d.testNo}`, d.date, d.examiner ? 'Examiner: ' + d.examiner : '', d.route ? 'Route ' + d.route : ''].filter(Boolean).join(' · ');
+  wrapLines(ctx, meta, W - 2 * P).forEach(l => { ctx.fillText(l, P, y); y += 18; });
+  const timing = [d.start ? 'Started ' + d.start : '', d.end ? 'Ended ' + d.end : ''].filter(Boolean).join(' · ') + (d.dur ? ` (${d.dur})` : '') + (d.park.length ? '  ·  Tested: ' + d.park.join(', ') : '');
+  if (timing.trim()) { wrapLines(ctx, timing, W - 2 * P).forEach(l => { ctx.fillText(l, P, y); y += 18; }); }
+  y += 10;
+  // result box
+  const bad = d.sc.fail;
+  rrect(ctx, P, y, W - 2 * P, 58, 12);
+  ctx.fillStyle = bad ? '#FEF2F2' : '#F0FDF4'; ctx.fill();
+  ctx.strokeStyle = bad ? '#FCA5A5' : '#86EFAC'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = bad ? '#991B1B' : '#166534'; f(26, 900); ctx.fillText(bad ? 'FAIL' : 'PASS', P + 16, y + 38);
+  ctx.textAlign = 'right'; f(26, 900); ctx.fillText(d.sc.total + ' pts', W - P - 16, y + 31);
+  f(11, 600); ctx.fillText(`fail over ${MT_LIMIT} pts or any F` + (d.sc.dq ? ` · ${d.sc.dq} F` : ''), W - P - 16, y + 48);
+  ctx.textAlign = 'left';
+  y += 58 + 22;
+  // categories
+  if (d.cats.length) {
+    ctx.fillStyle = '#6B7280'; f(11, 800); ctx.fillText('POINTS BY CATEGORY', P, y); y += 17;
+    ctx.fillStyle = '#374151'; f(13, 600);
+    wrapLines(ctx, d.cats.map(c => `${c.title}: ${c.pts}`).join('   ·   '), W - 2 * P).forEach(l => { ctx.fillText(l, P, y); y += 18; });
+    y += 12;
+  }
+  // chronological faults
+  ctx.fillStyle = '#6B7280'; f(11, 800); ctx.fillText('FAULTS IN THE ORDER THEY HAPPENED', P, y); y += 8;
+  if (!d.rows.length) { y += 16; ctx.fillStyle = '#6B7280'; f(13, 500); ctx.fillText('No faults marked.', P, y); y += 10; }
+  d.rows.forEach(r => {
+    y += 10;
+    ctx.fillStyle = '#E5E7EB'; ctx.fillRect(P, y - 4, W - 2 * P, 1);
+    y += 8;
+    const textW = W - 2 * P - 34 - 74;
+    f(13, r.dq ? 800 : 700);
+    const main = wrapLines(ctx, r.main, textW);
+    f(11, 500);
+    const sub = wrapLines(ctx, r.sub, textW);
+    const top = y;
+    ctx.beginPath(); ctx.arc(P + 11, top + 8, 11, 0, Math.PI * 2); ctx.fillStyle = r.dq ? '#FEE2E2' : '#EEF1F5'; ctx.fill();
+    ctx.fillStyle = '#374151'; f(11, 800); ctx.textAlign = 'center'; ctx.fillText(String(r.n), P + 11, top + 12); ctx.textAlign = 'left';
+    let ty = top + 12;
+    ctx.fillStyle = r.dq ? '#7F1D1D' : '#111827'; f(13, r.dq ? 800 : 700);
+    main.forEach(l => { ctx.fillText(l, P + 34, ty); ty += 16; });
+    ctx.fillStyle = '#6B7280'; f(11, 500);
+    sub.forEach(l => { ctx.fillText(l, P + 34, ty); ty += 14; });
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#DC2626'; f(14, 800); ctx.fillText(r.pts, W - P, top + 12);
+    if (r.total) { ctx.fillStyle = r.over ? '#DC2626' : '#6B7280'; f(11, 600); ctx.fillText(r.total, W - P, top + 27); }
+    ctx.textAlign = 'left';
+    y = Math.max(ty, top + 30);
+  });
+  // comments
+  if (d.comments) {
+    y += 20;
+    ctx.fillStyle = '#6B7280'; f(11, 800); ctx.fillText('COMMENTS', P, y); y += 18;
+    ctx.fillStyle = '#111827'; f(13, 500);
+    d.comments.split('\n').forEach(par => wrapLines(ctx, par, W - 2 * P).forEach(l => { ctx.fillText(l, P, y); y += 18; }));
+  }
+  y += 26;
+  ctx.fillStyle = '#9CA3AF'; f(10, 500); ctx.textAlign = 'center';
+  ctx.fillText('Mock test scoresheet · D.R.I.V.E.R. Evaluation', W / 2, y); ctx.textAlign = 'left';
+  return y + 18;
+}
+
+function mockSheetCanvas(d) {
+  const probe = document.createElement('canvas').getContext('2d');
+  const H = Math.ceil(paintMockSheet(probe, d, false, 0));
+  const cv = document.createElement('canvas');
+  cv.width = 1080; cv.height = H * 2;
+  const ctx = cv.getContext('2d');
+  ctx.scale(2, 2);
+  paintMockSheet(ctx, d, true, H);
+  return cv;
+}
+
+async function shareMockSheet() {
+  const d = mockSheetData();
+  const cv = mockSheetCanvas(d);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  if (!blob) { shareMockText(); return; }
+  const namePart = d.name.replace(/,\s*/g, '_').replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '') || 'Student';
+  const filename = `MockTest${d.testNo}_${namePart}_${d.date || todayStr()}.png`;
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `Mock Road Test ${d.testNo} — ${d.name}`, files: [file] });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  // Fallback: save the image
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  showDropToast('✓ Scoresheet image saved');
+}
+
+async function shareMockText() {
+  const d = mockSheetData();
+  const text = mockSheetText(d);
+  if (navigator.share) {
+    try { await navigator.share({ title: `Mock Road Test ${d.testNo} — ${d.name}`, text: text }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); showDropToast('✓ Scoresheet copied — paste it in a message'); }
+  catch (e) { prompt('Copy this scoresheet:', text); }
+}
+
 // ══════════════════════════════════════════
 //  SWIPE BETWEEN TABS
 // ══════════════════════════════════════════
@@ -3581,7 +3932,7 @@ function resetMock() {
     if (e.touches.length !== 1) return;
     const t = e.target;
     // Never hijack swipes that start in text fields, popups or overlays
-    if (t.closest('textarea, input[type="text"], input[type="number"], input[type="time"], select, .overlay.show, #col-fill-popup, #share-link-overlay')) return;
+    if (t.closest('textarea, input[type="text"], input[type="number"], input[type="time"], select, .overlay.show, #mock-menu.open, #col-fill-popup, #share-link-overlay')) return;
     const scr = t.closest('.tbl-wrap, .lesson-scroll-wrap, .mt-tabs');
     if (scr && scr.scrollWidth > scr.clientWidth + 2) {
       sc = scr; sl = scr.scrollLeft; smax = scr.scrollWidth - scr.clientWidth;
@@ -3633,6 +3984,10 @@ document.addEventListener('DOMContentLoaded', () => {
   loadData();
   refreshMock();
 
+  // Keep the mock-test category bar pinned right under the header
+  const setHdr = () => document.documentElement.style.setProperty('--hdr-h', hdrHeight() + 'px');
+  setHdr(); window.addEventListener('resize', setHdr);
+
   // Keep collapsed session headers up to date as any field inside them changes
   ['iv-sessions', 'cl-sessions'].forEach(hostId => {
     const host = document.getElementById(hostId);
@@ -3651,7 +4006,7 @@ document.addEventListener('DOMContentLoaded', () => {
   try { after = JSON.parse(sessionStorage.getItem('driver_after_clear') || 'null'); sessionStorage.removeItem('driver_after_clear'); } catch (e) {}
   if (after && TAB_ORDER.indexOf(after.tab) > -1) {
     showTab(after.tab, 0, true);
-    window.scrollTo(0, after.y || 0);
+    jumpScroll(after.y || 0); // instant (the page default is smooth scrolling)
   } else {
     window.scrollTo(0, 0);
   }

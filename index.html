@@ -963,6 +963,7 @@ body.mock-active #mock-pill { display:block; }
     <button class="acuity-btn" onclick="importFromAcuityClipboard()">
       📋 Import from Acuity
     </button>
+    <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.4">Also adds the student's past lessons to In-Vehicle Sessions. <a href="#" onclick="editInstructorNames();return false" style="color:inherit">Edit instructor names</a></div>
     <div class="acuity-result" id="acuity-result"></div>
 
     <div class="fg">
@@ -1414,11 +1415,11 @@ body.mock-active #mock-pill { display:block; }
   <div class="overlay-box">
     <button class="overlay-close" onclick="document.getElementById('acuity-overlay').classList.remove('show')">✕</button>
     <h2>Import from Acuity — Manual</h2>
-    <p>Open the student's profile in Acuity Scheduling, select all the text on the page, copy it, and paste it below.</p>
+    <p>Open the student's profile in Acuity Scheduling, select all the text on the page (including Past Appointments), copy it, and paste it below.</p>
     <textarea id="acuity-paste-text"
       style="width:100%;height:160px;border:1.5px solid var(--border);border-radius:9px;padding:10px;font-size:14px;font-family:monospace;resize:none;margin:12px 0;"
       placeholder="Paste student info here…"></textarea>
-    <button class="action-btn btn-primary" style="margin:0" onclick="importFromAcuity()">📋 Import Student Info</button>
+    <button class="action-btn btn-primary" style="margin:0" onclick="importFromAcuity()">📋 Import Student Info &amp; Lessons</button>
   </div>
 </div>
 
@@ -2744,11 +2745,7 @@ async function importFromAcuityClipboard() {
     try {
       const raw = await navigator.clipboard.readText();
       if (raw && raw.trim().length > 20) {
-        const data = parseAcuityText(raw);
-        if (data && Object.keys(data).length > 0) {
-          applyAcuityData(data);
-          return;
-        }
+        if (runAcuityImport(raw)) return;
       }
       // Clipboard had content but didn't look like Acuity data
       showDropToast('⚠ Clipboard doesn\'t look like Acuity data — try the manual option');
@@ -2826,15 +2823,199 @@ function applyAcuityData(data) {
   return filled;
 }
 
+// ══════════════════════════════════════════
+//  ACUITY PAST APPOINTMENTS → IN-VEHICLE SESSIONS
+// ══════════════════════════════════════════
+const ACU_MONTHS = { january:1, february:2, march:3, april:4, may:5, june:6, july:7,
+  august:8, september:9, october:10, november:11, december:12 };
+const ACU_DATE_RE = /^(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+([a-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/i;
+const ACU_TIME_RE = /(\d{1,2}):(\d{2})\s*([ap])\.?m\.?/gi;
+
+function acuTo24(h, m, ap) {
+  h = Number(h) % 12;
+  if (ap.toLowerCase() === 'p') h += 12;
+  return `${String(h).padStart(2,'0')}:${m}`;
+}
+
+// Reads the "Past Appointments" list out of text copied from a client's Acuity page.
+// Returns [{date:'yyyy-mm-dd', from:'HH:MM', to:'HH:MM', type, instructor}]
+function parseAcuityAppointments(raw) {
+  const text = String(raw || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  let lines = text.split('\n').map(l => l.trim()).filter(l => l);
+
+  // Only look inside the Past Appointments section when it is there
+  const start = lines.findIndex(l => /^past appointments/i.test(l));
+  if (start > -1) {
+    lines = lines.slice(start + 1);
+    const end = lines.findIndex(l => /^(upcoming|future|canceled|cancelled)\s+appointments/i.test(l));
+    if (end > -1) lines = lines.slice(0, end);
+  }
+
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const dm = lines[i].match(ACU_DATE_RE);
+    if (!dm) continue;
+    const mon = ACU_MONTHS[dm[1].toLowerCase()];
+    if (!mon) continue;
+    const date = `${dm[3]}-${String(mon).padStart(2,'0')}-${String(dm[2]).padStart(2,'0')}`;
+
+    // Times sit just before the date line (start time, then end time)
+    const times = [];
+    for (let j = Math.max(0, i - 3); j < i; j++) {
+      if (ACU_DATE_RE.test(lines[j])) { times.length = 0; continue; }
+      for (const t of lines[j].matchAll(ACU_TIME_RE)) times.push(acuTo24(t[1], t[2], t[3]));
+    }
+    // Details sit after it, up to the next appointment
+    let type = '', instructor = '', mins = 0, canceled = false;
+    for (let j = i + 1; j < Math.min(lines.length, i + 9); j++) {
+      const l = lines[j];
+      if (ACU_DATE_RE.test(l) || /^\d{1,2}:\d{2}\s*[ap]\.?m/i.test(l)) break;
+      if (/cancel/i.test(l)) canceled = true;
+      const mm = l.match(/^(\d+)\s*min/i);
+      if (mm) { mins = Number(mm[1]); continue; }
+      const cal = l.match(/driving consultants\s*[-–—]\s*(.+)$/i) || l.match(/^.{3,60}\s[-–—]\s([A-Z][A-Za-z'’.\- ]{1,30})$/);
+      if (cal && !instructor) { instructor = cal[1].trim(); continue; }
+      if (!type && /lesson|hour|road test|consult|drive|class/i.test(l)) type = l;
+    }
+    if (canceled) continue;
+
+    let from = times[0] || '';
+    let to = times[1] || '';
+    if (from && !to) {
+      const [h, m] = from.split(':').map(Number);
+      const t = h * 60 + m + (mins || 120);
+      to = `${String(Math.floor(t / 60) % 24).padStart(2,'0')}:${String(t % 60).padStart(2,'0')}`;
+    }
+    out.push({ date, from, to, type, instructor });
+  }
+  return out;
+}
+
+// Only in-vehicle lessons go on the form
+function acuIsLesson(a) {
+  if (/road test|classroom|online|exam/i.test(a.type)) return false;
+  return /lesson|hour/i.test(a.type) || !a.type;
+}
+
+function acuInitials(name) {
+  if (!name) return '';
+  let parts;
+  const c = name.indexOf(',');
+  if (c > -1) {
+    const last = name.slice(0, c).trim();
+    const rest = name.slice(c + 1).trim().split(/\s+/).filter(Boolean);
+    parts = [...rest, last];
+  } else {
+    parts = name.trim().split(/\s+/);
+  }
+  return parts.map(p => p.replace(/[^A-Za-z]/g, '').charAt(0)).join('').toUpperCase().slice(0, 5);
+}
+
+// Instructor full names + initials, remembered in this browser
+const ACU_INST_KEY = 'adc_instructor_names';
+function acuInstMap() {
+  try { return JSON.parse(localStorage.getItem(ACU_INST_KEY) || '{}'); } catch (e) { return {}; }
+}
+function acuInstLookup(short, map) {
+  const key = short.toLowerCase();
+  if (map[key]) return map[key];
+  const name = (prompt(`First time importing a lesson with "${short}".\n\nType ${short}'s full name as it should appear on the form:`, short) || short).trim();
+  const initials = (prompt(`Initials for ${name}:`, acuInitials(name)) || acuInitials(name)).trim().toUpperCase();
+  map[key] = { name, initials };
+  localStorage.setItem(ACU_INST_KEY, JSON.stringify(map));
+  return map[key];
+}
+function editInstructorNames() {
+  const map = acuInstMap();
+  const keys = Object.keys(map);
+  if (!keys.length) { alert('No instructor names saved yet. They are asked for the first time you import lessons.'); return; }
+  keys.forEach(k => {
+    const cur = map[k];
+    const name = prompt(`Full name for "${k}" (leave empty to forget this instructor):`, cur.name);
+    if (name === null) return;
+    if (!name.trim()) { delete map[k]; return; }
+    const initials = prompt(`Initials for ${name.trim()}:`, cur.initials || acuInitials(name));
+    map[k] = { name: name.trim(), initials: (initials || acuInitials(name)).trim().toUpperCase() };
+  });
+  localStorage.setItem(ACU_INST_KEY, JSON.stringify(map));
+  showDropToast('✓ Instructor names saved');
+}
+
+function acuAddSessionQuiet() {
+  ivCount++;
+  const div = document.createElement('div');
+  div.innerHTML = ivSessionHTML(ivCount);
+  document.getElementById('iv-sessions').appendChild(div.firstElementChild);
+  addSkillsHour();
+  addLessonHour();
+}
+
+// Fills empty in-vehicle sessions with the lessons, oldest first. Never overwrites.
+// Returns {added, skipped}
+function applyAcuityLessons(appts) {
+  const lessons = appts.filter(a => acuIsLesson(a) && a.from)
+    .sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from));
+  if (!lessons.length) return { added: 0, skipped: 0 };
+
+  const val = (f, i) => document.getElementById(`iv-${f}-${i}`)?.value?.trim() || '';
+  const sessIdx = () => Array.from(document.querySelectorAll('#iv-sessions .sess'))
+    .map(el => Number(el.id.replace('iv-', ''))).sort((a, b) => a - b);
+
+  const existing = new Set(sessIdx().filter(i => val('date', i)).map(i => val('date', i) + '|' + val('from', i)));
+  const studentIni = acuInitials(document.getElementById('studentName')?.value || '');
+  const map = acuInstMap();
+  let added = 0, skipped = 0;
+
+  for (const a of lessons) {
+    if (existing.has(a.date + '|' + a.from)) { skipped++; continue; }
+    let slot = sessIdx().find(i => !val('date', i) && !val('from', i) && !val('inst', i) && !val('to', i));
+    if (!slot) { acuAddSessionQuiet(); slot = ivCount; }
+    const inst = a.instructor ? acuInstLookup(a.instructor, map) : null;
+    const set = (f, v) => { const el = document.getElementById(`iv-${f}-${slot}`); if (el && v && !el.value) el.value = v; };
+    set('inst', inst?.name);
+    set('date', a.date);
+    set('from', a.from);
+    set('to', a.to);
+    set('iinit', inst?.initials);
+    set('sinit', studentIni);
+    ivPreview(slot);
+    existing.add(a.date + '|' + a.from);
+    added++;
+  }
+  calcIV();
+  debounceSave();
+  return { added, skipped };
+}
+
+// One entry point for clipboard and manual paste. Returns true if anything was imported.
+function runAcuityImport(raw) {
+  const data = parseAcuityText(raw) || {};
+  // Don't let the lesson list be mistaken for a name
+  if (data.studentName && ACU_DATE_RE.test(data.studentName)) delete data.studentName;
+  const appts = parseAcuityAppointments(raw);
+  const hasInfo = Object.keys(data).length > 0;
+  if (!hasInfo && !appts.length) return false;
+
+  if (hasInfo) applyAcuityData(data);
+  const r = applyAcuityLessons(appts);
+  if (r.added || r.skipped) {
+    const result = document.getElementById('acuity-result');
+    const msg = `✓ ${r.added} lesson${r.added === 1 ? '' : 's'} added to In-Vehicle Sessions` +
+      (r.skipped ? ` (${r.skipped} already there)` : '');
+    result.style.display = 'block';
+    result.innerHTML = (hasInfo ? result.innerHTML + '<br>' : '') + msg;
+    clearTimeout(result._t);
+    result._t = setTimeout(() => { result.style.display = 'none'; }, 8000);
+  }
+  return true;
+}
+
 function importFromAcuity() {
   const raw = document.getElementById('acuity-paste-text').value;
-  const data = parseAcuityText(raw);
-  if (!data || Object.keys(data).length === 0) {
+  if (!runAcuityImport(raw)) {
     alert('Could not read student info — please make sure you copied the full Acuity profile text.');
     return;
   }
-
-  applyAcuityData(data);
 
   // Close overlay
   document.getElementById('acuity-overlay').classList.remove('show');

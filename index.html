@@ -2717,7 +2717,12 @@ function formatDateInput(el) {
 function parseAcuityText(raw) {
   // Strip markdown links: [text](url) → just the text
   const text = raw.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+  let lines = text.split('\n').map(l => l.trim()).filter(l => l);
+  // Ignore the appointment lists on a client page
+  const apptIdx = lines.findIndex(l => /^(past|upcoming|future|canceled|cancelled) appointments/i.test(l));
+  if (apptIdx > -1) lines = lines.slice(0, apptIdx);
+  // Client pages show "2 past answers View »" instead of the answer: never import those
+  lines = lines.filter(l => !/past answers?|view\s*»/i.test(l));
   if (!lines.length) return null;
 
   const out = {};
@@ -2749,9 +2754,11 @@ function parseAcuityText(raw) {
   }
 
   // Fallback: if no labelled name found, check if first line looks like "Last, First"
-  if (!out.studentName && /,/.test(lines[0]) && lines[0].length < 60) {
+  if (!out.studentName && /,/.test(lines[0]) && lines[0].length < 60 && !/\d/.test(lines[0])) {
     out.studentName = lines[0];
   }
+  // A name never has digits (stops dates like "June 14, 2026" landing in the name)
+  if (out.studentName && /\d/.test(out.studentName)) delete out.studentName;
 
   return out;
 }

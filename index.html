@@ -963,7 +963,6 @@ body.mock-active #mock-pill { display:block; }
     <button class="acuity-btn" onclick="importFromAcuityClipboard()">
       📋 Import from Acuity
     </button>
-    <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.4">Also adds the student's past lessons to In-Vehicle Sessions. <a href="#" onclick="editInstructorNames();return false" style="color:inherit">Edit instructor names</a></div>
     <div class="acuity-result" id="acuity-result"></div>
 
     <div class="fg">
@@ -1163,6 +1162,11 @@ body.mock-active #mock-pill { display:block; }
     <div class="info-box">
       Each session can have a <strong>different instructor</strong>. Tap a session to expand it. Hours are auto-calculated from time entries.
     </div>
+    <button class="acuity-btn" onclick="importLessonsFromAcuityClipboard()">
+      📋 Import Lessons from Acuity
+    </button>
+    <div class="acuity-result" id="lesson-import-result"></div>
+    <div style="font-size:12px;color:var(--muted);margin:-4px 0 10px;line-height:1.4">Copy the client's Acuity page (with Past Appointments), then tap. Fills empty sessions only. <a href="#" onclick="editInstructorNames();return false" style="color:inherit">Edit instructor names</a></div>
     <div id="iv-sessions"></div>
     <button class="add-sess-btn" onclick="addIVSession()" id="add-iv-btn">
       ＋ Add Session
@@ -1415,11 +1419,24 @@ body.mock-active #mock-pill { display:block; }
   <div class="overlay-box">
     <button class="overlay-close" onclick="document.getElementById('acuity-overlay').classList.remove('show')">✕</button>
     <h2>Import from Acuity — Manual</h2>
-    <p>Open the student's profile in Acuity Scheduling, select all the text on the page (including Past Appointments), copy it, and paste it below.</p>
+    <p>Open the student's profile in Acuity Scheduling, select all the text on the page, copy it, and paste it below.</p>
     <textarea id="acuity-paste-text"
       style="width:100%;height:160px;border:1.5px solid var(--border);border-radius:9px;padding:10px;font-size:14px;font-family:monospace;resize:none;margin:12px 0;"
       placeholder="Paste student info here…"></textarea>
-    <button class="action-btn btn-primary" style="margin:0" onclick="importFromAcuity()">📋 Import Student Info &amp; Lessons</button>
+    <button class="action-btn btn-primary" style="margin:0" onclick="importFromAcuity()">📋 Import Student Info</button>
+  </div>
+</div>
+
+<!-- ═══ ACUITY LESSONS IMPORT OVERLAY ═══ -->
+<div class="overlay" id="lesson-import-overlay">
+  <div class="overlay-box">
+    <button class="overlay-close" onclick="document.getElementById('lesson-import-overlay').classList.remove('show')">✕</button>
+    <h2>Import Lessons from Acuity — Manual</h2>
+    <p>Open the student's page in Acuity Scheduling, select all the text including Past Appointments, copy it, and paste it below. Only the In-Vehicle Sessions are filled in.</p>
+    <textarea id="lesson-import-text"
+      style="width:100%;height:160px;border:1.5px solid var(--border);border-radius:9px;padding:10px;font-size:14px;font-family:monospace;resize:none;margin:12px 0;"
+      placeholder="Paste the Acuity page here…"></textarea>
+    <button class="action-btn btn-primary" style="margin:0" onclick="importLessonsFromAcuity()">📋 Import Lessons</button>
   </div>
 </div>
 
@@ -2745,7 +2762,11 @@ async function importFromAcuityClipboard() {
     try {
       const raw = await navigator.clipboard.readText();
       if (raw && raw.trim().length > 20) {
-        if (runAcuityImport(raw)) return;
+        const data = parseAcuityText(raw);
+        if (data && Object.keys(data).length > 0) {
+          applyAcuityData(data);
+          return;
+        }
       }
       // Clipboard had content but didn't look like Acuity data
       showDropToast('⚠ Clipboard doesn\'t look like Acuity data — try the manual option');
@@ -2987,35 +3008,52 @@ function applyAcuityLessons(appts) {
   return { added, skipped };
 }
 
-// One entry point for clipboard and manual paste. Returns true if anything was imported.
-function runAcuityImport(raw) {
-  const data = parseAcuityText(raw) || {};
-  // Don't let the lesson list be mistaken for a name
-  if (data.studentName && ACU_DATE_RE.test(data.studentName)) delete data.studentName;
+// Separate "Import Lessons from Acuity" button on the Sessions tab.
+// Only touches In-Vehicle Sessions, never the student's info.
+function runLessonImport(raw) {
   const appts = parseAcuityAppointments(raw);
-  const hasInfo = Object.keys(data).length > 0;
-  if (!hasInfo && !appts.length) return false;
-
-  if (hasInfo) applyAcuityData(data);
+  if (!appts.length) return false;
   const r = applyAcuityLessons(appts);
-  if (r.added || r.skipped) {
-    const result = document.getElementById('acuity-result');
-    const msg = `✓ ${r.added} lesson${r.added === 1 ? '' : 's'} added to In-Vehicle Sessions` +
-      (r.skipped ? ` (${r.skipped} already there)` : '');
-    result.style.display = 'block';
-    result.innerHTML = (hasInfo ? result.innerHTML + '<br>' : '') + msg;
-    clearTimeout(result._t);
-    result._t = setTimeout(() => { result.style.display = 'none'; }, 8000);
-  }
+  const box = document.getElementById('lesson-import-result');
+  box.style.display = 'block';
+  box.innerHTML = r.added || r.skipped
+    ? `✓ ${r.added} lesson${r.added === 1 ? '' : 's'} added` + (r.skipped ? ` (${r.skipped} already there)` : '')
+    : '⚠ Found appointments, but no in-vehicle lessons to add';
+  clearTimeout(box._t);
+  box._t = setTimeout(() => { box.style.display = 'none'; }, 8000);
   return true;
+}
+
+async function importLessonsFromAcuityClipboard() {
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    try {
+      const raw = await navigator.clipboard.readText();
+      if (raw && raw.trim().length > 20 && runLessonImport(raw)) return;
+      showDropToast('⚠ No past lessons found on the clipboard — try the manual option');
+    } catch (e) {}
+  }
+  document.getElementById('lesson-import-overlay').classList.add('show');
+}
+
+function importLessonsFromAcuity() {
+  const ta = document.getElementById('lesson-import-text');
+  if (!runLessonImport(ta.value)) {
+    alert('Could not find any past lessons. Copy the client\'s Acuity page including the Past Appointments list.');
+    return;
+  }
+  document.getElementById('lesson-import-overlay').classList.remove('show');
+  ta.value = '';
 }
 
 function importFromAcuity() {
   const raw = document.getElementById('acuity-paste-text').value;
-  if (!runAcuityImport(raw)) {
+  const data = parseAcuityText(raw);
+  if (!data || Object.keys(data).length === 0) {
     alert('Could not read student info — please make sure you copied the full Acuity profile text.');
     return;
   }
+
+  applyAcuityData(data);
 
   // Close overlay
   document.getElementById('acuity-overlay').classList.remove('show');
